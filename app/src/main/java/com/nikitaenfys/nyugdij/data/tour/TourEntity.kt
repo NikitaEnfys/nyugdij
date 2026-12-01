@@ -17,6 +17,10 @@ data class TourEntity(
     val notes: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
+    val originLat: Double? = null,
+    val originLon: Double? = null,
+    val destinationLat: Double? = null,
+    val destinationLon: Double? = null,
 )
 
 @Entity(
@@ -39,6 +43,8 @@ data class TourPlaceEntity(
     val address: String = "",
     val notes: String = "",
     val orderIndex: Int = 0,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 )
 
 @Entity(
