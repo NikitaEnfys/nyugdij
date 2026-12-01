@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface BucketListDao {
 
+    @Query("SELECT COUNT(*) FROM bucket_list_items WHERE completed = 1")
+    fun observeCompletedCount(): Flow<Int>
+
     @Query("SELECT * FROM bucket_list_items ORDER BY completed ASC, updatedAt DESC")
     fun observeItems(): Flow<List<BucketListEntity>>
 
