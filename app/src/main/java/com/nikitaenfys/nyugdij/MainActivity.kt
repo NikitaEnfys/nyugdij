@@ -1,9 +1,11 @@
 package com.nikitaenfys.nyugdij
 
+import android.app.DatePickerDialog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,18 +30,23 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nikitaenfys.nyugdij.data.AppPreferences
 import com.nikitaenfys.nyugdij.ui.theme.NyugdijTheme
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -66,6 +73,11 @@ private enum class MainTab(val label: String, val icon: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RetirementApp() {
+    val context = LocalContext.current
+    val preferences = remember(context) { AppPreferences(context.applicationContext) }
+    val retirementDate by preferences.retirementDate.collectAsState(initial = null)
+    val scope = rememberCoroutineScope()
+
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
     var settingsOpen by remember { mutableStateOf(false) }
 
@@ -109,10 +121,20 @@ private fun RetirementApp() {
                 .padding(innerPadding),
         ) {
             if (settingsOpen) {
-                SettingsScreen()
+                SettingsScreen(
+                    retirementDate = retirementDate,
+                    onRetirementDateChange = { date ->
+                        scope.launch {
+                            preferences.setRetirementDate(date)
+                        }
+                    },
+                )
             } else {
                 when (selectedTab) {
-                    MainTab.HOME -> HomeScreen()
+                    MainTab.HOME -> HomeScreen(
+                        retirementDate = retirementDate,
+                        onOpenSettings = { settingsOpen = true },
+                    )
                     MainTab.TOURS -> ToursScreen()
                     MainTab.PROJECTS -> ProjectsScreen()
                     MainTab.BUCKET_LIST -> BucketListScreen()
@@ -123,11 +145,14 @@ private fun RetirementApp() {
 }
 
 @Composable
-private fun HomeScreen() {
-    val retirementDate = LocalDate.of(2030, 1, 1)
+private fun HomeScreen(
+    retirementDate: LocalDate?,
+    onOpenSettings: () -> Unit,
+) {
     val today = LocalDate.now()
-    val daysLeft = ChronoUnit.DAYS.between(today, retirementDate).coerceAtLeast(0)
-    val formatter = DateTimeFormatter.ofPattern("yyyy. MMMM d.", Locale("hu", "HU"))
+    val formatter = remember {
+        DateTimeFormatter.ofPattern("yyyy. MMMM d.", Locale("hu", "HU"))
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -135,34 +160,72 @@ private fun HomeScreen() {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                ),
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+            if (retirementDate == null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    ),
                 ) {
-                    Text("Már csak", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = daysLeft.toString(),
-                        fontSize = 64.sp,
-                        lineHeight = 68.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                    Text(
-                        "nap a nyugdíjig",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        retirementDate.format(formatter) + " • minta dátum",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text("⏳", fontSize = 48.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Mikor kezdődik a nyugdíj?",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Állítsd be a dátumot, és innen indul a visszaszámlálás.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(18.dp))
+                        Button(onClick = onOpenSettings) {
+                            Text("Dátum beállítása")
+                        }
+                    }
+                }
+            } else {
+                val daysLeft = ChronoUnit.DAYS
+                    .between(today, retirementDate)
+                    .coerceAtLeast(0)
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text("Már csak", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = daysLeft.toString(),
+                            fontSize = 64.sp,
+                            lineHeight = 68.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Text(
+                            text = if (daysLeft == 0L) "nap — eljött a nap! 🎉" else "nap a nyugdíjig",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            retirementDate.format(formatter),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
             }
         }
@@ -316,19 +379,48 @@ private fun FeaturePlaceholder(
 }
 
 @Composable
-private fun SettingsScreen() {
+private fun SettingsScreen(
+    retirementDate: LocalDate?,
+    onRetirementDateChange: (LocalDate) -> Unit,
+) {
+    val context = LocalContext.current
+    val formatter = remember {
+        DateTimeFormatter.ofPattern("yyyy. MMMM d.", Locale("hu", "HU"))
+    }
+
+    val openRetirementDatePicker = {
+        val initialDate = retirementDate ?: LocalDate.now().plusYears(1)
+        DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                onRetirementDateChange(
+                    LocalDate.of(year, month + 1, dayOfMonth),
+                )
+            },
+            initialDate.year,
+            initialDate.monthValue - 1,
+            initialDate.dayOfMonth,
+        ).show()
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { SettingCard("Nyugdíj dátuma", "2030. január 1. • minta") }
+        item {
+            SettingCard(
+                title = "Nyugdíj dátuma",
+                value = retirementDate?.format(formatter) ?: "Nincs még beállítva",
+                onClick = openRetirementDatePicker,
+            )
+        }
         item { SettingCard("Alapértelmezett fogyasztás", "5,0 l / 100 km") }
         item { SettingCard("Üzemanyagár", "Később állítható") }
         item { SettingCard("Téma", "A telefon rendszerbeállítása szerint") }
         item {
             Text(
-                "A következő körben ezek az értékek szerkeszthetők és tartósan menthetők lesznek.",
+                "A nyugdíj dátuma már tartósan mentődik ezen a telefonon.",
                 modifier = Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -338,8 +430,20 @@ private fun SettingsScreen() {
 }
 
 @Composable
-private fun SettingCard(title: String, value: String) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun SettingCard(
+    title: String,
+    value: String,
+    onClick: (() -> Unit)? = null,
+) {
+    val modifier = if (onClick != null) {
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+
+    Card(modifier = modifier) {
         Column(Modifier.padding(18.dp)) {
             Text(
                 title,
