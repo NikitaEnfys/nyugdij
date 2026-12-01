@@ -44,7 +44,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nikitaenfys.nyugdij.data.AppDatabase
 import com.nikitaenfys.nyugdij.data.AppPreferences
+import com.nikitaenfys.nyugdij.ui.projects.ProjectsScreen
 import com.nikitaenfys.nyugdij.ui.theme.NyugdijTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -75,6 +77,7 @@ private enum class MainTab(val label: String, val icon: String) {
 private fun RetirementApp() {
     val context = LocalContext.current
     val preferences = remember(context) { AppPreferences(context.applicationContext) }
+    val database = remember(context) { AppDatabase.getInstance(context.applicationContext) }
     val retirementDate by preferences.retirementDate.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
 
@@ -136,7 +139,7 @@ private fun RetirementApp() {
                         onOpenSettings = { settingsOpen = true },
                     )
                     MainTab.TOURS -> ToursScreen()
-                    MainTab.PROJECTS -> ProjectsScreen()
+                    MainTab.PROJECTS -> ProjectsScreen(database.projectDao())
                     MainTab.BUCKET_LIST -> BucketListScreen()
                 }
             }
@@ -313,16 +316,6 @@ private fun ToursScreen() {
         title = "Motorostúrák",
         description = "Útvonalak, megállók, szállások, látnivalók és benzinköltség egy helyen.",
         button = "Új túra",
-    )
-}
-
-@Composable
-private fun ProjectsScreen() {
-    FeaturePlaceholder(
-        emoji = "🛠️",
-        title = "Nyugdíjas projektek",
-        description = "Műhely, kert, felújítás vagy bármi más: ötlettől a kész projektig.",
-        button = "Új projekt",
     )
 }
 
