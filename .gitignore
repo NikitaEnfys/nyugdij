@@ -1,0 +1,26 @@
+# Android Studio / IntelliJ
+*.iml
+.gradle/
+.idea/
+local.properties
+.DS_Store
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# App build outputs
+app/build/
+*.apk
+*.aab
+
+# Keystore / signing
+*.jks
+*.keystore
+keystore.properties
+
+# Local secrets / API keys
+secrets.properties
+
+# OS
+Thumbs.db
