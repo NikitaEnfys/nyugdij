@@ -25,7 +25,7 @@ import com.nikitaenfys.nyugdij.data.tour.TourPlaceEntity
         TourPlaceEntity::class,
         TourCompanionEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -113,6 +113,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tours ADD COLUMN originLat REAL")
+                db.execSQL("ALTER TABLE tours ADD COLUMN originLon REAL")
+                db.execSQL("ALTER TABLE tours ADD COLUMN destinationLat REAL")
+                db.execSQL("ALTER TABLE tours ADD COLUMN destinationLon REAL")
+                db.execSQL("ALTER TABLE tour_places ADD COLUMN latitude REAL")
+                db.execSQL("ALTER TABLE tour_places ADD COLUMN longitude REAL")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -120,7 +131,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "nyugdij.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }
