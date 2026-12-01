@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -26,8 +27,10 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -81,6 +84,8 @@ private fun RetirementApp() {
     val preferences = remember(context) { AppPreferences(context.applicationContext) }
     val database = remember(context) { AppDatabase.getInstance(context.applicationContext) }
     val retirementDate by preferences.retirementDate.collectAsState(initial = null)
+    val defaultFuelConsumption by preferences.defaultFuelConsumption.collectAsState(initial = null)
+    val defaultFuelPrice by preferences.defaultFuelPrice.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
 
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
@@ -128,9 +133,21 @@ private fun RetirementApp() {
             if (settingsOpen) {
                 SettingsScreen(
                     retirementDate = retirementDate,
+                    defaultFuelConsumption = defaultFuelConsumption,
+                    defaultFuelPrice = defaultFuelPrice,
                     onRetirementDateChange = { date ->
                         scope.launch {
                             preferences.setRetirementDate(date)
+                        }
+                    },
+                    onFuelConsumptionChange = { value ->
+                        scope.launch {
+                            preferences.setDefaultFuelConsumption(value)
+                        }
+                    },
+                    onFuelPriceChange = { value ->
+                        scope.launch {
+                            preferences.setDefaultFuelPrice(value)
                         }
                     },
                 )
@@ -140,7 +157,11 @@ private fun RetirementApp() {
                         retirementDate = retirementDate,
                         onOpenSettings = { settingsOpen = true },
                     )
-                    MainTab.TOURS -> ToursScreen(database.tourDao())
+                    MainTab.TOURS -> ToursScreen(
+                        dao = database.tourDao(),
+                        defaultFuelConsumption = defaultFuelConsumption,
+                        defaultFuelPrice = defaultFuelPrice,
+                    )
                     MainTab.PROJECTS -> ProjectsScreen(database.projectDao())
                     MainTab.BUCKET_LIST -> BucketListScreen(database.bucketListDao())
                 }
@@ -356,11 +377,43 @@ private fun FeaturePlaceholder(
 @Composable
 private fun SettingsScreen(
     retirementDate: LocalDate?,
+    defaultFuelConsumption: Double?,
+    defaultFuelPrice: Double?,
     onRetirementDateChange: (LocalDate) -> Unit,
+    onFuelConsumptionChange: (Double?) -> Unit,
+    onFuelPriceChange: (Double?) -> Unit,
 ) {
     val context = LocalContext.current
     val formatter = remember {
         DateTimeFormatter.ofPattern("yyyy. MMMM d.", Locale("hu", "HU"))
+    }
+    var editingConsumption by remember { mutableStateOf(false) }
+    var editingFuelPrice by remember { mutableStateOf(false) }
+
+    if (editingConsumption) {
+        NumberSettingDialog(
+            title = "Alapértelmezett fogyasztás",
+            suffix = "l / 100 km",
+            initialValue = defaultFuelConsumption,
+            onDismiss = { editingConsumption = false },
+            onSave = {
+                onFuelConsumptionChange(it)
+                editingConsumption = false
+            },
+        )
+    }
+
+    if (editingFuelPrice) {
+        NumberSettingDialog(
+            title = "Üzemanyagár",
+            suffix = "Ft / l",
+            initialValue = defaultFuelPrice,
+            onDismiss = { editingFuelPrice = false },
+            onSave = {
+                onFuelPriceChange(it)
+                editingFuelPrice = false
+            },
+        )
     }
 
     val openRetirementDatePicker = {
@@ -390,12 +443,26 @@ private fun SettingsScreen(
                 onClick = openRetirementDatePicker,
             )
         }
-        item { SettingCard("Alapértelmezett fogyasztás", "5,0 l / 100 km") }
-        item { SettingCard("Üzemanyagár", "Később állítható") }
+        item {
+            SettingCard(
+                "Alapértelmezett fogyasztás",
+                defaultFuelConsumption?.let { formatDecimal(it) + " l / 100 km" }
+                    ?: "Nincs beállítva",
+                onClick = { editingConsumption = true },
+            )
+        }
+        item {
+            SettingCard(
+                "Üzemanyagár",
+                defaultFuelPrice?.let { formatDecimal(it) + " Ft / l" }
+                    ?: "Nincs beállítva",
+                onClick = { editingFuelPrice = true },
+            )
+        }
         item { SettingCard("Téma", "A telefon rendszerbeállítása szerint") }
         item {
             Text(
-                "A nyugdíj dátuma már tartósan mentődik ezen a telefonon.",
+                "A nyugdíjdátum, a fogyasztás és a benzinár tartósan mentődik ezen a telefonon. A túrák mind ezeket a közös értékeket használják.",
                 modifier = Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -433,6 +500,62 @@ private fun SettingCard(
             )
         }
     }
+}
+
+@Composable
+private fun NumberSettingDialog(
+    title: String,
+    suffix: String,
+    initialValue: Double?,
+    onDismiss: () -> Unit,
+    onSave: (Double?) -> Unit,
+) {
+    var text by remember(initialValue) {
+        mutableStateOf(
+            initialValue?.let {
+                if (it % 1.0 == 0.0) it.toLong().toString() else it.toString().replace('.', ',')
+            }.orEmpty(),
+        )
+    }
+    val parsed = text.replace(',', '.').toDoubleOrNull()
+    val valid = text.isBlank() || parsed != null
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { value ->
+                    text = value.filter { it.isDigit() || it == ',' || it == '.' }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(suffix) },
+                supportingText = { Text("Hagyd üresen a beállítás törléséhez.") },
+                isError = !valid,
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            Button(
+                enabled = valid,
+                onClick = { onSave(parsed) },
+            ) {
+                Text("Mentés")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Mégse")
+            }
+        },
+    )
+}
+
+private fun formatDecimal(value: Double): String {
+    val formatter = java.text.NumberFormat.getNumberInstance(Locale("hu", "HU"))
+    formatter.maximumFractionDigits = 2
+    return formatter.format(value)
 }
 
 @Composable
