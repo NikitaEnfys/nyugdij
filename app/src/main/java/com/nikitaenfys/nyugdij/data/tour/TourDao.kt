@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface TourDao {
 
+    @Query("SELECT COUNT(*) FROM tours")
+    fun observeTourCount(): Flow<Int>
+
     @Query("SELECT * FROM tours ORDER BY updatedAt DESC")
     fun observeTours(): Flow<List<TourEntity>>
 
