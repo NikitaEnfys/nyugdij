@@ -11,20 +11,28 @@ import com.nikitaenfys.nyugdij.data.bucket.BucketListEntity
 import com.nikitaenfys.nyugdij.data.project.ProjectDao
 import com.nikitaenfys.nyugdij.data.project.ProjectEntity
 import com.nikitaenfys.nyugdij.data.project.ProjectTaskEntity
+import com.nikitaenfys.nyugdij.data.tour.TourCompanionEntity
+import com.nikitaenfys.nyugdij.data.tour.TourDao
+import com.nikitaenfys.nyugdij.data.tour.TourEntity
+import com.nikitaenfys.nyugdij.data.tour.TourPlaceEntity
 
 @Database(
     entities = [
         ProjectEntity::class,
         ProjectTaskEntity::class,
         BucketListEntity::class,
+        TourEntity::class,
+        TourPlaceEntity::class,
+        TourCompanionEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun projectDao(): ProjectDao
     abstract fun bucketListDao(): BucketListDao
+    abstract fun tourDao(): TourDao
 
     companion object {
         @Volatile
@@ -53,6 +61,58 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS tours (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        title TEXT NOT NULL,
+                        origin TEXT NOT NULL,
+                        destination TEXT NOT NULL,
+                        distanceKm REAL,
+                        fuelConsumptionL100Km REAL,
+                        fuelPricePerLiter REAL,
+                        notes TEXT NOT NULL,
+                        createdAt INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS tour_places (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        tourId INTEGER NOT NULL,
+                        kind TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        address TEXT NOT NULL,
+                        notes TEXT NOT NULL,
+                        orderIndex INTEGER NOT NULL,
+                        FOREIGN KEY(tourId) REFERENCES tours(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_tour_places_tourId ON tour_places(tourId)",
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS tour_companions (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        tourId INTEGER NOT NULL,
+                        name TEXT NOT NULL,
+                        notes TEXT NOT NULL,
+                        FOREIGN KEY(tourId) REFERENCES tours(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_tour_companions_tourId ON tour_companions(tourId)",
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -60,7 +120,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "nyugdij.db",
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }
