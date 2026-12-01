@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ProjectDao {
 
+    @Query("SELECT COUNT(*) FROM projects WHERE status != 'Kész'")
+    fun observeActiveProjectCount(): Flow<Int>
+
     @Query("""
         SELECT p.*, COALESCE(SUM(t.estimatedCost), 0.0) AS calculatedCost
         FROM projects p
