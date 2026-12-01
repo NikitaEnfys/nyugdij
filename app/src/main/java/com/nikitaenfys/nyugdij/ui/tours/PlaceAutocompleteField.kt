@@ -2,8 +2,10 @@ package com.nikitaenfys.nyugdij.ui.tours
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -14,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.nikitaenfys.nyugdij.map.PlaceSearchClient
 import com.nikitaenfys.nyugdij.map.PlaceSuggestion
 import kotlinx.coroutines.delay
@@ -67,6 +70,14 @@ fun PlaceAutocompleteField(
             },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(label) },
+            trailingIcon = {
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                    )
+                }
+            },
             supportingText = {
                 when {
                     text.isBlank() -> Text("Opcionális")
