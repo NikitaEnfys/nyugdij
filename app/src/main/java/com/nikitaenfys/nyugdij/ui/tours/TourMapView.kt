@@ -2,7 +2,6 @@ package com.nikitaenfys.nyugdij.ui.tours
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -16,6 +15,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.nikitaenfys.nyugdij.map.RouteResult
+import com.nikitaenfys.nyugdij.ui.components.FriendlyLoadingIndicator
 import org.maplibre.android.MapLibre
 import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.annotations.PolylineOptions
@@ -120,7 +120,7 @@ fun TourMapView(
         )
 
         if (loading) {
-            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            FriendlyLoadingIndicator(modifier = Modifier.align(Alignment.Center))
         } else if (route == null && markers.size >= 2) {
             Text(
                 "Az útvonalat most nem sikerült kiszámolni.",
