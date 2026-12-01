@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,9 +38,14 @@ import com.nikitaenfys.nyugdij.data.tour.TourCompanionEntity
 import com.nikitaenfys.nyugdij.data.tour.TourDao
 import com.nikitaenfys.nyugdij.data.tour.TourEntity
 import com.nikitaenfys.nyugdij.data.tour.TourPlaceEntity
+import com.nikitaenfys.nyugdij.map.PlaceSuggestion
+import com.nikitaenfys.nyugdij.map.RoutePoint
+import com.nikitaenfys.nyugdij.map.RouteResult
+import com.nikitaenfys.nyugdij.map.TourRoutingClient
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.abs
 
 private const val KIND_STOP = "STOP"
 private const val KIND_ACCOMMODATION = "ACCOMMODATION"
@@ -52,13 +58,19 @@ private enum class TourPage {
 }
 
 @Composable
-fun ToursScreen(dao: TourDao) {
+fun ToursScreen(
+    dao: TourDao,
+    defaultFuelConsumption: Double?,
+    defaultFuelPrice: Double?,
+) {
     var selectedTourId by remember { mutableStateOf<Long?>(null) }
     var page by remember { mutableStateOf(TourPage.LIST) }
 
     when (page) {
         TourPage.LIST -> TourListScreen(
             dao = dao,
+            defaultFuelConsumption = defaultFuelConsumption,
+            defaultFuelPrice = defaultFuelPrice,
             onOpenTour = {
                 selectedTourId = it
                 page = TourPage.DETAIL
@@ -73,6 +85,8 @@ fun ToursScreen(dao: TourDao) {
                 TourDetailScreen(
                     dao = dao,
                     tourId = id,
+                    defaultFuelConsumption = defaultFuelConsumption,
+                    defaultFuelPrice = defaultFuelPrice,
                     onBack = { page = TourPage.LIST },
                     onOpenMap = { page = TourPage.MAP },
                 )
@@ -97,6 +111,8 @@ fun ToursScreen(dao: TourDao) {
 @Composable
 private fun TourListScreen(
     dao: TourDao,
+    defaultFuelConsumption: Double?,
+    defaultFuelPrice: Double?,
     onOpenTour: (Long) -> Unit,
 ) {
     val tours by dao.observeTours().collectAsState(initial = emptyList())
@@ -109,7 +125,10 @@ private fun TourListScreen(
             onDismiss = { creating = false },
             onSave = { tour ->
                 scope.launch {
-                    dao.insertTour(tour)
+                    val directRoute = routeForTour(tour, emptyList())
+                    dao.insertTour(
+                        tour.copy(distanceKm = directRoute?.distanceKm),
+                    )
                     creating = false
                 }
             },
@@ -134,7 +153,7 @@ private fun TourListScreen(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Útvonalak, megállók, programok és költségek.",
+                        "Valódi motoros útvonalak, megállók és költségek.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -160,7 +179,7 @@ private fun TourListScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Tervezd meg az első motoros utat. Egyetlen mező kitöltése sem kötelező.",
+                            "Keress ki létező indulási és célhelyet, az útvonalat és a kilométert az app számolja.",
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -175,6 +194,8 @@ private fun TourListScreen(
             items(tours, key = { it.id }) { tour ->
                 TourListCard(
                     tour = tour,
+                    defaultFuelConsumption = defaultFuelConsumption,
+                    defaultFuelPrice = defaultFuelPrice,
                     onClick = { onOpenTour(tour.id) },
                 )
             }
@@ -185,6 +206,8 @@ private fun TourListScreen(
 @Composable
 private fun TourListCard(
     tour: TourEntity,
+    defaultFuelConsumption: Double?,
+    defaultFuelPrice: Double?,
     onClick: () -> Unit,
 ) {
     Card(
@@ -198,19 +221,26 @@ private fun TourListCard(
                 fontWeight = FontWeight.Bold,
             )
 
-            val route = listOf(tour.origin, tour.destination)
+            val routeLabel = listOf(tour.origin, tour.destination)
                 .filter { it.isNotBlank() }
                 .joinToString(" → ")
 
-            if (route.isNotBlank()) {
+            if (routeLabel.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(route)
+                Text(routeLabel)
             }
 
             val summary = buildList {
                 tour.distanceKm?.let { add(formatKm(it)) }
-                calculateFuelLiters(tour)?.let { add(formatLiters(it)) }
-                calculateFuelCost(tour)?.let { add(formatForint(it)) }
+                calculateFuelLiters(
+                    distanceKm = tour.distanceKm,
+                    consumption = defaultFuelConsumption,
+                )?.let { add(formatLiters(it)) }
+                calculateFuelCost(
+                    distanceKm = tour.distanceKm,
+                    consumption = defaultFuelConsumption,
+                    fuelPrice = defaultFuelPrice,
+                )?.let { add(formatForint(it)) }
             }
 
             if (summary.isNotEmpty()) {
@@ -228,6 +258,8 @@ private fun TourListCard(
 private fun TourDetailScreen(
     dao: TourDao,
     tourId: Long,
+    defaultFuelConsumption: Double?,
+    defaultFuelPrice: Double?,
     onBack: () -> Unit,
     onOpenMap: () -> Unit,
 ) {
@@ -242,6 +274,8 @@ private fun TourDetailScreen(
     var editingPlace by remember { mutableStateOf<TourPlaceEntity?>(null) }
     var creatingCompanion by remember { mutableStateOf(false) }
     var editingCompanion by remember { mutableStateOf<TourCompanionEntity?>(null) }
+    var routing by remember { mutableStateOf(false) }
+    var routeFailed by remember { mutableStateOf(false) }
 
     val current = tour
     if (current == null) {
@@ -251,13 +285,45 @@ private fun TourDetailScreen(
         return
     }
 
+    val routePoints = remember(current.originLat, current.originLon, current.destinationLat, current.destinationLon, places) {
+        buildRoutePoints(current, places)
+    }
+
+    LaunchedEffect(routePoints) {
+        if (routePoints.size < 2) {
+            if (current.distanceKm != null) {
+                dao.updateTour(current.copy(distanceKm = null))
+            }
+            routeFailed = false
+            return@LaunchedEffect
+        }
+
+        routing = true
+        val result = TourRoutingClient.route(routePoints)
+        routing = false
+        routeFailed = result == null
+
+        if (result != null && (
+                current.distanceKm == null ||
+                    abs(current.distanceKm - result.distanceKm) > 0.05
+                )
+        ) {
+            dao.updateTour(
+                current.copy(
+                    distanceKm = result.distanceKm,
+                    updatedAt = System.currentTimeMillis(),
+                ),
+            )
+        }
+    }
+
     if (editingTour) {
         TourEditorDialog(
             initial = current,
             onDismiss = { editingTour = false },
             onSave = {
                 scope.launch {
-                    dao.updateTour(it)
+                    dao.updateTour(it.copy(distanceKm = null))
                     editingTour = false
                 }
             },
@@ -370,29 +436,59 @@ private fun TourDetailScreen(
                         fontWeight = FontWeight.Bold,
                     )
 
-                    val route = listOf(current.origin, current.destination)
+                    val routeLabel = listOf(current.origin, current.destination)
                         .filter { it.isNotBlank() }
                         .joinToString(" → ")
-                    if (route.isNotBlank()) {
+                    if (routeLabel.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(route)
+                        Text(routeLabel)
                     }
 
-                    current.distanceKm?.let {
-                        Spacer(Modifier.height(10.dp))
-                        InfoRow("Távolság", formatKm(it))
+                    Spacer(Modifier.height(12.dp))
+                    when {
+                        routing -> Text(
+                            "Útvonal újraszámítása…",
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        routeFailed -> Text(
+                            "Az útvonalat most nem sikerült kiszámolni.",
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        current.distanceKm != null -> InfoRow(
+                            "Valós útvonal",
+                            formatKm(current.distanceKm),
+                        )
                     }
-                    current.fuelConsumptionL100Km?.let {
-                        InfoRow("Fogyasztás", formatConsumption(it))
+
+                    defaultFuelConsumption?.let {
+                        InfoRow("Beállított fogyasztás", formatConsumption(it))
                     }
-                    current.fuelPricePerLiter?.let {
-                        InfoRow("Benzinár", formatForint(it) + " / l")
+                    defaultFuelPrice?.let {
+                        InfoRow("Beállított benzinár", formatForint(it) + " / l")
                     }
-                    calculateFuelLiters(current)?.let {
+
+                    calculateFuelLiters(
+                        current.distanceKm,
+                        defaultFuelConsumption,
+                    )?.let {
                         InfoRow("Becsült üzemanyag", formatLiters(it))
                     }
-                    calculateFuelCost(current)?.let {
+
+                    calculateFuelCost(
+                        current.distanceKm,
+                        defaultFuelConsumption,
+                        defaultFuelPrice,
+                    )?.let {
                         InfoRow("Becsült benzinköltség", formatForint(it))
+                    }
+
+                    if (defaultFuelConsumption == null || defaultFuelPrice == null) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "A benzinköltséghez állítsd be egyszer a fogyasztást és a benzinárat a ⚙️ Beállításokban.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
 
                     if (current.notes.isNotBlank()) {
@@ -405,7 +501,10 @@ private fun TourDetailScreen(
 
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onOpenMap) {
+                        Button(
+                            onClick = onOpenMap,
+                            enabled = routePoints.size >= 2,
+                        ) {
                             Text("🗺️ Térkép")
                         }
                         OutlinedButton(onClick = { editingTour = true }) {
@@ -581,6 +680,8 @@ private fun TourMapScreen(
 ) {
     val tour by dao.observeTour(tourId).collectAsState(initial = null)
     val places by dao.observePlaces(tourId).collectAsState(initial = emptyList())
+    var route by remember { mutableStateOf<RouteResult?>(null) }
+    var loading by remember { mutableStateOf(false) }
 
     val current = tour
     if (current == null) {
@@ -590,29 +691,21 @@ private fun TourMapScreen(
         return
     }
 
-    val locations = buildList {
-        if (current.origin.isNotBlank()) {
-            add(TourMapLocation("Indulás: ${current.origin}", current.origin))
-        }
-        places.sortedBy { it.orderIndex }.forEach { place ->
-            val query = place.address.ifBlank { place.name }
-            if (query.isNotBlank()) {
-                add(
-                    TourMapLocation(
-                        label = when (place.kind) {
-                            KIND_ACCOMMODATION -> "Szállás: ${place.name.ifBlank { query }}"
-                            KIND_PROGRAM -> "Program: ${place.name.ifBlank { query }}"
-                            else -> "Megálló: ${place.name.ifBlank { query }}"
-                        },
-                        query = query,
-                    ),
-                )
-            }
-        }
-        if (current.destination.isNotBlank()) {
-            add(TourMapLocation("Cél: ${current.destination}", current.destination))
+    val routePoints = remember(current.originLat, current.originLon, current.destinationLat, current.destinationLon, places) {
+        buildRoutePoints(current, places)
+    }
+
+    LaunchedEffect(routePoints) {
+        if (routePoints.size >= 2) {
+            loading = true
+            route = TourRoutingClient.route(routePoints)
+            loading = false
+        } else {
+            route = null
         }
     }
+
+    val markers = buildMapMarkers(current, places)
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -624,27 +717,38 @@ private fun TourMapScreen(
             TextButton(onClick = onBack) {
                 Text("← Vissza")
             }
-            Text(
-                current.title.ifBlank { "Túratérkép" },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
+            Column {
+                Text(
+                    current.title.ifBlank { "Túratérkép" },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                route?.let {
+                    Text(
+                        formatKm(it.distanceKm),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
 
-        if (locations.isEmpty()) {
+        if (routePoints.size < 2) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "Adj meg indulási/célhelyet vagy címet a megállóknál, hogy legyen mit megjeleníteni.",
+                    "Legalább két kiválasztott hely szükséges az útvonalhoz.",
                     modifier = Modifier.padding(24.dp),
                     textAlign = TextAlign.Center,
                 )
             }
         } else {
             TourMapView(
-                locations = locations,
+                route = route,
+                markers = markers,
+                loading = loading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -660,24 +764,39 @@ private fun TourEditorDialog(
     onSave: (TourEntity) -> Unit,
 ) {
     var title by remember(initial) { mutableStateOf(initial?.title.orEmpty()) }
-    var origin by remember(initial) { mutableStateOf(initial?.origin.orEmpty()) }
-    var destination by remember(initial) { mutableStateOf(initial?.destination.orEmpty()) }
-    var distance by remember(initial) { mutableStateOf(numberText(initial?.distanceKm)) }
-    var consumption by remember(initial) {
-        mutableStateOf(numberText(initial?.fuelConsumptionL100Km))
+    var originText by remember(initial) { mutableStateOf(initial?.origin.orEmpty()) }
+    var destinationText by remember(initial) { mutableStateOf(initial?.destination.orEmpty()) }
+    var originSelection by remember(initial) {
+        mutableStateOf(
+            if (initial?.originLat != null && initial.originLon != null) {
+                PlaceSuggestion(
+                    label = initial.origin,
+                    latitude = initial.originLat,
+                    longitude = initial.originLon,
+                )
+            } else {
+                null
+            },
+        )
     }
-    var fuelPrice by remember(initial) {
-        mutableStateOf(numberText(initial?.fuelPricePerLiter))
+    var destinationSelection by remember(initial) {
+        mutableStateOf(
+            if (initial?.destinationLat != null && initial.destinationLon != null) {
+                PlaceSuggestion(
+                    label = initial.destination,
+                    latitude = initial.destinationLat,
+                    longitude = initial.destinationLon,
+                )
+            } else {
+                null
+            },
+        )
     }
     var notes by remember(initial) { mutableStateOf(initial?.notes.orEmpty()) }
 
-    val distanceNumber = parseNumber(distance)
-    val consumptionNumber = parseNumber(consumption)
-    val fuelPriceNumber = parseNumber(fuelPrice)
-
-    val valid = (distance.isBlank() || distanceNumber != null) &&
-        (consumption.isBlank() || consumptionNumber != null) &&
-        (fuelPrice.isBlank() || fuelPriceNumber != null)
+    val locationsValid =
+        (originText.isBlank() || originSelection != null) &&
+            (destinationText.isBlank() || destinationSelection != null)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -686,7 +805,7 @@ private fun TourEditorDialog(
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     Text(
-                        "Minden mező opcionális.",
+                        "Minden mező opcionális. Helyet csak a találati listából lehet kiválasztani.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -700,29 +819,22 @@ private fun TourEditorDialog(
                     )
                 }
                 item {
-                    OutlinedTextField(
-                        value = origin,
-                        onValueChange = { origin = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Honnan") },
+                    PlaceAutocompleteField(
+                        label = "Honnan",
+                        text = originText,
+                        selected = originSelection,
+                        onTextChange = { originText = it },
+                        onSelected = { originSelection = it },
                     )
                 }
                 item {
-                    OutlinedTextField(
-                        value = destination,
-                        onValueChange = { destination = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Hova") },
+                    PlaceAutocompleteField(
+                        label = "Hova",
+                        text = destinationText,
+                        selected = destinationSelection,
+                        onTextChange = { destinationText = it },
+                        onSelected = { destinationSelection = it },
                     )
-                }
-                item {
-                    NumberField(distance, { distance = it }, "Távolság (km)")
-                }
-                item {
-                    NumberField(consumption, { consumption = it }, "Fogyasztás (l / 100 km)")
-                }
-                item {
-                    NumberField(fuelPrice, { fuelPrice = it }, "Benzinár (Ft / l)")
                 }
                 item {
                     OutlinedTextField(
@@ -738,18 +850,22 @@ private fun TourEditorDialog(
         },
         confirmButton = {
             Button(
-                enabled = valid,
+                enabled = locationsValid,
                 onClick = {
                     onSave(
                         (initial ?: TourEntity()).copy(
                             title = title.trim(),
-                            origin = origin.trim(),
-                            destination = destination.trim(),
-                            distanceKm = distanceNumber,
-                            fuelConsumptionL100Km = consumptionNumber,
-                            fuelPricePerLiter = fuelPriceNumber,
+                            origin = originSelection?.label.orEmpty(),
+                            destination = destinationSelection?.label.orEmpty(),
+                            distanceKm = null,
+                            fuelConsumptionL100Km = null,
+                            fuelPricePerLiter = null,
                             notes = notes.trim(),
                             updatedAt = System.currentTimeMillis(),
+                            originLat = originSelection?.latitude,
+                            originLon = originSelection?.longitude,
+                            destinationLat = destinationSelection?.latitude,
+                            destinationLon = destinationSelection?.longitude,
                         ),
                     )
                 },
@@ -770,7 +886,20 @@ private fun PlaceEditorDialog(
     onDelete: (() -> Unit)?,
 ) {
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
-    var address by remember(initial) { mutableStateOf(initial?.address.orEmpty()) }
+    var addressText by remember(initial) { mutableStateOf(initial?.address.orEmpty()) }
+    var placeSelection by remember(initial) {
+        mutableStateOf(
+            if (initial?.latitude != null && initial.longitude != null) {
+                PlaceSuggestion(
+                    label = initial.address,
+                    latitude = initial.latitude,
+                    longitude = initial.longitude,
+                )
+            } else {
+                null
+            },
+        )
+    }
     var notes by remember(initial) { mutableStateOf(initial?.notes.orEmpty()) }
 
     val heading = when (kind) {
@@ -779,46 +908,60 @@ private fun PlaceEditorDialog(
         else -> "Megálló"
     }
 
+    val locationValid = addressText.isBlank() || placeSelection != null
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Új $heading" else "$heading szerkesztése") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Minden mező opcionális.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Név") },
-                )
-                OutlinedTextField(
-                    value = address,
-                    onValueChange = { address = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Hely / cím") },
-                )
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Megjegyzés") },
-                    minLines = 2,
-                )
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    Text(
+                        "Minden mező opcionális. A helyet a találatok közül válaszd ki.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Név") },
+                    )
+                }
+                item {
+                    PlaceAutocompleteField(
+                        label = "Hely / cím",
+                        text = addressText,
+                        selected = placeSelection,
+                        onTextChange = { addressText = it },
+                        onSelected = { placeSelection = it },
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Megjegyzés") },
+                        minLines = 2,
+                    )
+                }
             }
         },
         confirmButton = {
             Button(
+                enabled = locationValid,
                 onClick = {
                     onSave(
                         (initial ?: TourPlaceEntity(tourId = 0, kind = kind)).copy(
                             kind = kind,
                             name = name.trim(),
-                            address = address.trim(),
+                            address = placeSelection?.label.orEmpty(),
                             notes = notes.trim(),
+                            latitude = placeSelection?.latitude,
+                            longitude = placeSelection?.longitude,
                         ),
                     )
                 },
@@ -894,22 +1037,6 @@ private fun CompanionDialog(
 }
 
 @Composable
-private fun NumberField(
-    value: String,
-    onChange: (String) -> Unit,
-    label: String,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { input ->
-            onChange(input.filter { it.isDigit() || it == ',' || it == '.' })
-        },
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(label) },
-    )
-}
-
-@Composable
 private fun InfoRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -923,23 +1050,93 @@ private fun InfoRow(label: String, value: String) {
     }
 }
 
-private fun parseNumber(value: String): Double? =
-    value.replace(',', '.').toDoubleOrNull()
+private fun buildRoutePoints(
+    tour: TourEntity,
+    places: List<TourPlaceEntity>,
+): List<RoutePoint> = buildList {
+    if (tour.originLat != null && tour.originLon != null) {
+        add(RoutePoint(tour.originLat, tour.originLon))
+    }
 
-private fun numberText(value: Double?): String =
-    value?.let {
-        if (it % 1.0 == 0.0) it.toLong().toString() else it.toString()
-    }.orEmpty()
+    places
+        .sortedWith(compareBy<TourPlaceEntity> { it.orderIndex }.thenBy { it.id })
+        .forEach { place ->
+            if (place.latitude != null && place.longitude != null) {
+                add(RoutePoint(place.latitude, place.longitude))
+            }
+        }
 
-private fun calculateFuelLiters(tour: TourEntity): Double? {
-    val distance = tour.distanceKm ?: return null
-    val consumption = tour.fuelConsumptionL100Km ?: return null
-    return distance / 100.0 * consumption
+    if (tour.destinationLat != null && tour.destinationLon != null) {
+        add(RoutePoint(tour.destinationLat, tour.destinationLon))
+    }
 }
 
-private fun calculateFuelCost(tour: TourEntity): Double? {
-    val liters = calculateFuelLiters(tour) ?: return null
-    val price = tour.fuelPricePerLiter ?: return null
+private fun buildMapMarkers(
+    tour: TourEntity,
+    places: List<TourPlaceEntity>,
+): List<TourMapMarker> = buildList {
+    if (tour.originLat != null && tour.originLon != null) {
+        add(
+            TourMapMarker(
+                label = "Indulás: ${tour.origin}",
+                latitude = tour.originLat,
+                longitude = tour.originLon,
+            ),
+        )
+    }
+
+    places
+        .sortedWith(compareBy<TourPlaceEntity> { it.orderIndex }.thenBy { it.id })
+        .forEach { place ->
+            if (place.latitude != null && place.longitude != null) {
+                val fallback = place.address.ifBlank { "Hely" }
+                val label = when (place.kind) {
+                    KIND_ACCOMMODATION -> "Szállás: ${place.name.ifBlank { fallback }}"
+                    KIND_PROGRAM -> "Program: ${place.name.ifBlank { fallback }}"
+                    else -> "Megálló: ${place.name.ifBlank { fallback }}"
+                }
+                add(
+                    TourMapMarker(
+                        label = label,
+                        latitude = place.latitude,
+                        longitude = place.longitude,
+                    ),
+                )
+            }
+        }
+
+    if (tour.destinationLat != null && tour.destinationLon != null) {
+        add(
+            TourMapMarker(
+                label = "Cél: ${tour.destination}",
+                latitude = tour.destinationLat,
+                longitude = tour.destinationLon,
+            ),
+        )
+    }
+}
+
+private suspend fun routeForTour(
+    tour: TourEntity,
+    places: List<TourPlaceEntity>,
+): RouteResult? = TourRoutingClient.route(buildRoutePoints(tour, places))
+
+private fun calculateFuelLiters(
+    distanceKm: Double?,
+    consumption: Double?,
+): Double? {
+    val distance = distanceKm ?: return null
+    val litersPer100 = consumption ?: return null
+    return distance / 100.0 * litersPer100
+}
+
+private fun calculateFuelCost(
+    distanceKm: Double?,
+    consumption: Double?,
+    fuelPrice: Double?,
+): Double? {
+    val liters = calculateFuelLiters(distanceKm, consumption) ?: return null
+    val price = fuelPrice ?: return null
     return liters * price
 }
 
