@@ -4,6 +4,10 @@ import android.app.DatePickerDialog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,25 +20,40 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Construction
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LocalGasStation
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -50,13 +70,18 @@ import androidx.compose.ui.unit.sp
 import com.nikitaenfys.nyugdij.data.AppDatabase
 import com.nikitaenfys.nyugdij.data.AppPreferences
 import com.nikitaenfys.nyugdij.ui.bucket.BucketListScreen
+import com.nikitaenfys.nyugdij.ui.components.AnimatedNumber
+import com.nikitaenfys.nyugdij.ui.components.AnimatedTextNumber
+import com.nikitaenfys.nyugdij.ui.components.ExpandableCard
 import com.nikitaenfys.nyugdij.ui.projects.ProjectsScreen
 import com.nikitaenfys.nyugdij.ui.theme.NyugdijTheme
 import com.nikitaenfys.nyugdij.ui.tours.ToursScreen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
@@ -70,11 +95,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class MainTab(val label: String, val icon: String) {
-    HOME("Kezdőlap", "🏠"),
-    TOURS("Túrák", "🏍️"),
-    PROJECTS("Projektek", "🛠️"),
-    BUCKET_LIST("Bakancslista", "✅"),
+private enum class MainTab(
+    val label: String,
+    val icon: ImageVector,
+) {
+    HOME("Kezdőlap", Icons.Rounded.Home),
+    TOURS("Túrák", Icons.Rounded.TwoWheeler),
+    PROJECTS("Projektek", Icons.Rounded.Construction),
+    BUCKET_LIST("Bakancslista", Icons.Rounded.Checklist),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,41 +111,76 @@ private fun RetirementApp() {
     val context = LocalContext.current
     val preferences = remember(context) { AppPreferences(context.applicationContext) }
     val database = remember(context) { AppDatabase.getInstance(context.applicationContext) }
+
     val retirementDate by preferences.retirementDate.collectAsState(initial = null)
     val defaultFuelConsumption by preferences.defaultFuelConsumption.collectAsState(initial = null)
     val defaultFuelPrice by preferences.defaultFuelPrice.collectAsState(initial = null)
-    val scope = rememberCoroutineScope()
 
+    val tourCount by database.tourDao()
+        .observeTourCount()
+        .collectAsState(initial = 0)
+    val activeProjectCount by database.projectDao()
+        .observeActiveProjectCount()
+        .collectAsState(initial = 0)
+    val completedBucketCount by database.bucketListDao()
+        .observeCompletedCount()
+        .collectAsState(initial = 0)
+
+    val scope = rememberCoroutineScope()
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
     var settingsOpen by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        if (settingsOpen) "Beállítások" else selectedTab.label,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                actions = {
-                    FilledTonalButton(
-                        onClick = { settingsOpen = !settingsOpen },
-                        modifier = Modifier.padding(end = 8.dp),
-                    ) {
-                        Text(if (settingsOpen) "Vissza" else "⚙️")
+                    Column {
+                        Text(
+                            if (settingsOpen) "Beállítások" else selectedTab.label,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        if (!settingsOpen && selectedTab == MainTab.HOME) {
+                            Text(
+                                "A következő fejezet tervei",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 },
+                actions = {
+                    FilledIconButton(
+                        onClick = { settingsOpen = !settingsOpen },
+                        modifier = Modifier.padding(end = 12.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (settingsOpen) Icons.Rounded.Home else Icons.Rounded.Settings,
+                            contentDescription = if (settingsOpen) "Vissza" else "Beállítások",
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                ),
             )
         },
         bottomBar = {
             if (!settingsOpen) {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 6.dp,
+                ) {
                     MainTab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
-                            icon = { Text(tab.icon, fontSize = 20.sp) },
+                            icon = {
+                                Icon(
+                                    imageVector = tab.icon,
+                                    contentDescription = tab.label,
+                                )
+                            },
                             label = { Text(tab.label) },
                         )
                     }
@@ -130,40 +193,51 @@ private fun RetirementApp() {
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            if (settingsOpen) {
-                SettingsScreen(
-                    retirementDate = retirementDate,
-                    defaultFuelConsumption = defaultFuelConsumption,
-                    defaultFuelPrice = defaultFuelPrice,
-                    onRetirementDateChange = { date ->
-                        scope.launch {
-                            preferences.setRetirementDate(date)
-                        }
-                    },
-                    onFuelConsumptionChange = { value ->
-                        scope.launch {
-                            preferences.setDefaultFuelConsumption(value)
-                        }
-                    },
-                    onFuelPriceChange = { value ->
-                        scope.launch {
-                            preferences.setDefaultFuelPrice(value)
-                        }
-                    },
-                )
-            } else {
-                when (selectedTab) {
-                    MainTab.HOME -> HomeScreen(
+            AnimatedContent(
+                targetState = settingsOpen to selectedTab,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "main-navigation",
+            ) { (isSettings, tab) ->
+                if (isSettings) {
+                    SettingsScreen(
                         retirementDate = retirementDate,
-                        onOpenSettings = { settingsOpen = true },
-                    )
-                    MainTab.TOURS -> ToursScreen(
-                        dao = database.tourDao(),
                         defaultFuelConsumption = defaultFuelConsumption,
                         defaultFuelPrice = defaultFuelPrice,
+                        onRetirementDateChange = { date ->
+                            scope.launch {
+                                preferences.setRetirementDate(date)
+                            }
+                        },
+                        onFuelConsumptionChange = { value ->
+                            scope.launch {
+                                preferences.setDefaultFuelConsumption(value)
+                            }
+                        },
+                        onFuelPriceChange = { value ->
+                            scope.launch {
+                                preferences.setDefaultFuelPrice(value)
+                            }
+                        },
                     )
-                    MainTab.PROJECTS -> ProjectsScreen(database.projectDao())
-                    MainTab.BUCKET_LIST -> BucketListScreen(database.bucketListDao())
+                } else {
+                    when (tab) {
+                        MainTab.HOME -> HomeScreen(
+                            retirementDate = retirementDate,
+                            tourCount = tourCount,
+                            activeProjectCount = activeProjectCount,
+                            completedBucketCount = completedBucketCount,
+                            onOpenSettings = { settingsOpen = true },
+                        )
+
+                        MainTab.TOURS -> ToursScreen(
+                            dao = database.tourDao(),
+                            defaultFuelConsumption = defaultFuelConsumption,
+                            defaultFuelPrice = defaultFuelPrice,
+                        )
+
+                        MainTab.PROJECTS -> ProjectsScreen(database.projectDao())
+                        MainTab.BUCKET_LIST -> BucketListScreen(database.bucketListDao())
+                    }
                 }
             }
         }
@@ -173,96 +247,38 @@ private fun RetirementApp() {
 @Composable
 private fun HomeScreen(
     retirementDate: LocalDate?,
+    tourCount: Int,
+    activeProjectCount: Int,
+    completedBucketCount: Int,
     onOpenSettings: () -> Unit,
 ) {
-    val today = LocalDate.now()
-    val formatter = remember {
-        DateTimeFormatter.ofPattern("yyyy. MMMM d.", Locale("hu", "HU"))
-    }
-
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(
+            start = 18.dp,
+            end = 18.dp,
+            top = 8.dp,
+            bottom = 28.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            if (retirementDate == null) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text("⏳", fontSize = 48.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = "Mikor kezdődik a nyugdíj?",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = "Állítsd be a dátumot, és innen indul a visszaszámlálás.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(Modifier.height(18.dp))
-                        Button(onClick = onOpenSettings) {
-                            Text("Dátum beállítása")
-                        }
-                    }
-                }
-            } else {
-                val daysLeft = ChronoUnit.DAYS
-                    .between(today, retirementDate)
-                    .coerceAtLeast(0)
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text("Már csak", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = daysLeft.toString(),
-                            fontSize = 64.sp,
-                            lineHeight = 68.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            text = if (daysLeft == 0L) "nap — eljött a nap! 🎉" else "nap a nyugdíjig",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            retirementDate.format(formatter),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-            }
+            RetirementCountdownCard(
+                retirementDate = retirementDate,
+                onOpenSettings = onOpenSettings,
+            )
         }
 
-        item { DailyPhotoCard() }
+        item {
+            DailyPhotoCard()
+        }
 
         item {
             Text(
-                "Mi jöhet utána?",
+                "Ami már vár rád",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 4.dp),
             )
         }
 
@@ -271,23 +287,26 @@ private fun HomeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SmallStatCard(
+                DashboardStatCard(
                     modifier = Modifier.weight(1f),
-                    value = "0",
+                    icon = Icons.Rounded.TwoWheeler,
+                    value = tourCount,
                     label = "tervezett túra",
                 )
-                SmallStatCard(
+                DashboardStatCard(
                     modifier = Modifier.weight(1f),
-                    value = "0",
+                    icon = Icons.Rounded.Construction,
+                    value = activeProjectCount,
                     label = "aktív projekt",
                 )
             }
         }
 
         item {
-            SmallStatCard(
+            DashboardStatCard(
                 modifier = Modifier.fillMaxWidth(),
-                value = "0",
+                icon = Icons.Rounded.Checklist,
+                value = completedBucketCount,
                 label = "bakancslistás álom teljesítve",
             )
         }
@@ -295,82 +314,222 @@ private fun HomeScreen(
 }
 
 @Composable
-private fun DailyPhotoCard() {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column {
-            Box(
+private fun RetirementCountdownCard(
+    retirementDate: LocalDate?,
+    onOpenSettings: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+        ),
+        shape = MaterialTheme.shapes.extraLarge,
+    ) {
+        if (retirementDate == null) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(230.dp)
-                    .padding(12.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.tertiaryContainer),
-                contentAlignment = Alignment.Center,
+                    .padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("📷", fontSize = 56.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Ide kerül a mai válogatott kép",
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = null,
+                        modifier = Modifier.padding(14.dp),
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
-            }
-            Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                Spacer(Modifier.height(14.dp))
                 Text(
-                    "A nap képe",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    "Mikor kezdődik a nyugdíj?",
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
                 )
+                Spacer(Modifier.height(8.dp))
                 Text(
-                    "Minden nap egy másik, általad kiválasztott fotó fogadja majd.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    "Állítsd be a dátumot, és elindul a másodperc-pontos visszaszámlálás.",
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
                 )
+                Spacer(Modifier.height(18.dp))
+                Button(onClick = onOpenSettings) {
+                    Text("Dátum beállítása")
+                }
             }
+            return@Card
+        }
+
+        var secondsLeft by remember(retirementDate) { mutableLongStateOf(0L) }
+
+        LaunchedEffect(retirementDate) {
+            val target = retirementDate
+                .atStartOfDay(java.time.ZoneId.systemDefault())
+
+            while (true) {
+                val now = ZonedDateTime.now()
+                secondsLeft = Duration
+                    .between(now, target)
+                    .seconds
+                    .coerceAtLeast(0)
+                delay(1_000L)
+            }
+        }
+
+        val days = (secondsLeft / 86_400L).toInt()
+        val hours = ((secondsLeft % 86_400L) / 3_600L).toInt()
+        val minutes = ((secondsLeft % 3_600L) / 60L).toInt()
+        val seconds = (secondsLeft % 60L).toInt()
+        val formatter = remember {
+            DateTimeFormatter.ofPattern("yyyy. MMMM d.", Locale("hu", "HU"))
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                "MÁR CSAK",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                letterSpacing = 1.4.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+
+            AnimatedNumber(target = days)
+
+            Text(
+                if (secondsLeft == 0L) "Eljött a nap! 🎉" else "nap a nyugdíjig",
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(Modifier.height(18.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                CountdownUnit(hours, "óra")
+                CountdownUnit(minutes, "perc")
+                CountdownUnit(seconds, "mp")
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            Text(
+                retirementDate.format(formatter),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+            )
         }
     }
 }
 
 @Composable
-private fun FeaturePlaceholder(
-    emoji: String,
-    title: String,
-    description: String,
-    button: String,
+private fun CountdownUnit(
+    value: Int,
+    label: String,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
-        Text(emoji, fontSize = 72.sp)
-        Spacer(Modifier.height(20.dp))
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+        ) {
+            AnimatedTextNumber(
+                text = value.toString().padStart(2, '0'),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
         Text(
-            title,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
         )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            description,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(24.dp))
-        Button(onClick = { }) {
-            Text("+  $button")
+    }
+}
+
+@Composable
+private fun DailyPhotoCard() {
+    ExpandableCard(
+        title = "A nap képe",
+        icon = Icons.Rounded.PhotoCamera,
+        initiallyExpanded = true,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.tertiaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = Icons.Rounded.PhotoCamera,
+                    contentDescription = null,
+                    modifier = Modifier.size(52.dp),
+                    tint = MaterialTheme.colorScheme.tertiary,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Ide kerül a mai válogatott kép",
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            "A gomb a következő fejlesztési körben kap adattárolást.",
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
+            "Minden nap egy másik, általad kiválasztott fotó fogadja majd.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun DashboardStatCard(
+    modifier: Modifier,
+    icon: ImageVector,
+    value: Int,
+    label: String,
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.padding(9.dp),
+                    tint = MaterialTheme.colorScheme.secondary,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            AnimatedNumber(target = value)
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -433,69 +592,71 @@ private fun SettingsScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            SettingCard(
-                title = "Nyugdíj dátuma",
-                value = retirementDate?.format(formatter) ?: "Nincs még beállítva",
-                onClick = openRetirementDatePicker,
-            )
+            ExpandableCard(
+                title = "Visszaszámlálás",
+                icon = Icons.Rounded.Home,
+            ) {
+                SettingRow(
+                    title = "Nyugdíj dátuma",
+                    value = retirementDate?.format(formatter) ?: "Nincs még beállítva",
+                    onClick = openRetirementDatePicker,
+                )
+            }
         }
+
         item {
-            SettingCard(
-                "Alapértelmezett fogyasztás",
-                defaultFuelConsumption?.let { formatDecimal(it) + " l / 100 km" }
-                    ?: "Nincs beállítva",
-                onClick = { editingConsumption = true },
-            )
-        }
-        item {
-            SettingCard(
-                "Üzemanyagár",
-                defaultFuelPrice?.let { formatDecimal(it) + " Ft / l" }
-                    ?: "Nincs beállítva",
-                onClick = { editingFuelPrice = true },
-            )
-        }
-        item { SettingCard("Téma", "A telefon rendszerbeállítása szerint") }
-        item {
-            Text(
-                "A nyugdíjdátum, a fogyasztás és a benzinár tartósan mentődik ezen a telefonon. A túrák mind ezeket a közös értékeket használják.",
-                modifier = Modifier.padding(top = 8.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            ExpandableCard(
+                title = "Motor és üzemanyag",
+                icon = Icons.Rounded.LocalGasStation,
+            ) {
+                SettingRow(
+                    title = "Alapértelmezett fogyasztás",
+                    value = defaultFuelConsumption?.let {
+                        formatDecimal(it) + " l / 100 km"
+                    } ?: "Nincs beállítva",
+                    onClick = { editingConsumption = true },
+                )
+                Spacer(Modifier.height(10.dp))
+                SettingRow(
+                    title = "Üzemanyagár",
+                    value = defaultFuelPrice?.let {
+                        formatDecimal(it) + " Ft / l"
+                    } ?: "Nincs beállítva",
+                    onClick = { editingFuelPrice = true },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun SettingCard(
+private fun SettingRow(
     title: String,
     value: String,
-    onClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
 ) {
-    val modifier = if (onClick != null) {
-        Modifier
+    Surface(
+        modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-    } else {
-        Modifier.fillMaxWidth()
-    }
-
-    Card(modifier = modifier) {
-        Column(Modifier.padding(18.dp)) {
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+        ) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
                 value,
-                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -556,26 +717,4 @@ private fun formatDecimal(value: Double): String {
     val formatter = java.text.NumberFormat.getNumberInstance(Locale("hu", "HU"))
     formatter.maximumFractionDigits = 2
     return formatter.format(value)
-}
-
-@Composable
-private fun SmallStatCard(
-    modifier: Modifier,
-    value: String,
-    label: String,
-) {
-    Card(modifier = modifier) {
-        Column(Modifier.padding(18.dp)) {
-            Text(
-                value,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }
