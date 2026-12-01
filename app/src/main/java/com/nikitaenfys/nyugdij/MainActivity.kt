@@ -49,6 +49,7 @@ import com.nikitaenfys.nyugdij.data.AppPreferences
 import com.nikitaenfys.nyugdij.ui.bucket.BucketListScreen
 import com.nikitaenfys.nyugdij.ui.projects.ProjectsScreen
 import com.nikitaenfys.nyugdij.ui.theme.NyugdijTheme
+import com.nikitaenfys.nyugdij.ui.tours.ToursScreen
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -139,7 +140,7 @@ private fun RetirementApp() {
                         retirementDate = retirementDate,
                         onOpenSettings = { settingsOpen = true },
                     )
-                    MainTab.TOURS -> ToursScreen()
+                    MainTab.TOURS -> ToursScreen(database.tourDao())
                     MainTab.PROJECTS -> ProjectsScreen(database.projectDao())
                     MainTab.BUCKET_LIST -> BucketListScreen(database.bucketListDao())
                 }
@@ -308,16 +309,6 @@ private fun DailyPhotoCard() {
             }
         }
     }
-}
-
-@Composable
-private fun ToursScreen() {
-    FeaturePlaceholder(
-        emoji = "🏍️",
-        title = "Motorostúrák",
-        description = "Útvonalak, megállók, szállások, látnivalók és benzinköltség egy helyen.",
-        button = "Új túra",
-    )
 }
 
 @Composable
