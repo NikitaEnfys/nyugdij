@@ -14,27 +14,43 @@ data class PlaceSuggestion(
     val longitude: Double,
 )
 
+data class PlaceSearchResult(
+    val suggestions: List<PlaceSuggestion> = emptyList(),
+    val error: String? = null,
+)
+
 object PlaceSearchClient {
 
-    suspend fun search(query: String): List<PlaceSuggestion> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String): PlaceSearchResult = withContext(Dispatchers.IO) {
         val trimmed = query.trim()
-        if (trimmed.length < 2) return@withContext emptyList()
+        if (trimmed.length < 2) {
+            return@withContext PlaceSearchResult()
+        }
 
         val encoded = URLEncoder.encode(trimmed, StandardCharsets.UTF_8.toString())
-        val url = URL("https://photon.komoot.io/api/?q=$encoded&limit=6&lang=hu")
+        val url = URL("https://photon.komoot.io/api?q=$encoded&limit=8")
         val connection = (url.openConnection() as HttpURLConnection).apply {
-            connectTimeout = 7000
-            readTimeout = 7000
+            connectTimeout = 8000
+            readTimeout = 8000
             requestMethod = "GET"
             setRequestProperty("User-Agent", "NyugdijApp/0.1")
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Accept-Language", "hu,en;q=0.8")
         }
 
         try {
-            if (connection.responseCode !in 200..299) return@withContext emptyList()
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            val features = JSONObject(body).optJSONArray("features") ?: return@withContext emptyList()
+            val responseCode = connection.responseCode
+            if (responseCode !in 200..299) {
+                return@withContext PlaceSearchResult(
+                    error = "A helykereső nem elérhető (HTTP $responseCode).",
+                )
+            }
 
-            buildList {
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val features = JSONObject(body).optJSONArray("features")
+                ?: return@withContext PlaceSearchResult()
+
+            val suggestions = buildList {
                 for (i in 0 until features.length()) {
                     val feature = features.optJSONObject(i) ?: continue
                     val geometry = feature.optJSONObject("geometry") ?: continue
@@ -58,8 +74,12 @@ object PlaceSearchClient {
                     }
                 }
             }.distinctBy { it.label to (it.latitude to it.longitude) }
-        } catch (_: Exception) {
-            emptyList()
+
+            PlaceSearchResult(suggestions = suggestions)
+        } catch (e: Exception) {
+            PlaceSearchResult(
+                error = "Nem sikerült kapcsolódni a helykeresőhöz.",
+            )
         } finally {
             connection.disconnect()
         }
@@ -69,9 +89,12 @@ object PlaceSearchClient {
         val name = properties.optString("name")
         val houseNumber = properties.optString("housenumber")
         val street = properties.optString("street")
+        val postcode = properties.optString("postcode")
         val city = properties.optString("city").ifBlank {
             properties.optString("town").ifBlank {
-                properties.optString("village")
+                properties.optString("village").ifBlank {
+                    properties.optString("locality")
+                }
             }
         }
         val state = properties.optString("state")
@@ -81,7 +104,7 @@ object PlaceSearchClient {
             .filter { it.isNotBlank() }
             .joinToString(" ")
 
-        return listOf(name, streetPart, city, state, country)
+        return listOf(name, streetPart, postcode, city, state, country)
             .filter { it.isNotBlank() }
             .distinct()
             .joinToString(", ")
