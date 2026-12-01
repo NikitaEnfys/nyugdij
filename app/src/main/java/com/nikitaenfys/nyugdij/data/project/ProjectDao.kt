@@ -11,8 +11,14 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ProjectDao {
 
-    @Query("SELECT * FROM projects ORDER BY updatedAt DESC")
-    fun observeProjects(): Flow<List<ProjectEntity>>
+    @Query("""
+        SELECT p.*, COALESCE(SUM(t.estimatedCost), 0.0) AS calculatedCost
+        FROM projects p
+        LEFT JOIN project_tasks t ON p.id = t.projectId
+        GROUP BY p.id
+        ORDER BY p.updatedAt DESC
+    """)
+    fun observeProjectsWithCost(): Flow<List<ProjectWithCost>>
 
     @Query("SELECT * FROM projects WHERE id = :projectId LIMIT 1")
     fun observeProject(projectId: Long): Flow<ProjectEntity?>
