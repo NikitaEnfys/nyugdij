@@ -1,5 +1,6 @@
 package com.nikitaenfys.nyugdij.data.project
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -32,7 +33,17 @@ data class ProjectEntity(
 data class ProjectTaskEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val projectId: Long,
-    val title: String,
+    val title: String = "",
     val completed: Boolean = false,
     val orderIndex: Int = 0,
+    val taskType: String? = null,
+    val estimatedCost: Double? = null,
+    val purchasePlace: String? = null,
+    val purchaseUrl: String? = null,
+    val notes: String? = null,
+)
+
+data class ProjectWithCost(
+    @Embedded val project: ProjectEntity,
+    val calculatedCost: Double,
 )
