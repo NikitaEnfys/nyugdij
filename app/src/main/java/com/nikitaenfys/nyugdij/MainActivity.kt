@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nikitaenfys.nyugdij.data.AppDatabase
 import com.nikitaenfys.nyugdij.data.AppPreferences
+import com.nikitaenfys.nyugdij.ui.bucket.BucketListScreen
 import com.nikitaenfys.nyugdij.ui.projects.ProjectsScreen
 import com.nikitaenfys.nyugdij.ui.theme.NyugdijTheme
 import kotlinx.coroutines.launch
@@ -140,7 +141,7 @@ private fun RetirementApp() {
                     )
                     MainTab.TOURS -> ToursScreen()
                     MainTab.PROJECTS -> ProjectsScreen(database.projectDao())
-                    MainTab.BUCKET_LIST -> BucketListScreen()
+                    MainTab.BUCKET_LIST -> BucketListScreen(database.bucketListDao())
                 }
             }
         }
@@ -316,16 +317,6 @@ private fun ToursScreen() {
         title = "Motorostúrák",
         description = "Útvonalak, megállók, szállások, látnivalók és benzinköltség egy helyen.",
         button = "Új túra",
-    )
-}
-
-@Composable
-private fun BucketListScreen() {
-    FeaturePlaceholder(
-        emoji = "🌍",
-        title = "Bakancslista",
-        description = "Helyek, élmények, célok és minden, amit egyszer jó lenne kipipálni.",
-        button = "Új cél",
     )
 }
 
