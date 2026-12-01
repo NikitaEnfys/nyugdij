@@ -1,34 +1,52 @@
 # Nyugdíj
 
-Egy személyes Android-alkalmazás apukám nyugdíjas éveinek tervezéséhez.
+Személyes Android-alkalmazás apukám nyugdíjas éveinek várásához és megtervezéséhez.
 
-## Fő funkciók
+## Jelenlegi állapot
 
-- **Nyugdíj-visszaszámláló** – látványos visszaszámlálás a nyugdíj dátumáig.
-- **Napi kép** – minden nap egy előre válogatott családi vagy inspiráló fotó.
-- **Motorostúra-tervező** – útvonal, megállók, látnivalók, programok, szállások és becsült benzinköltség.
-- **Projektek** – nyugdíjas évekre tervezett barkács-, otthoni, utazási vagy egyéb projektek kezelése.
-- **Bakancslista** – célok és élmények gyűjtése, kategorizálása és teljesítettként jelölése.
+Az első futtatható Android/Jetpack Compose váz elkészült.
 
-## Technológiai irány
+Már benne van:
 
-- Android
+- nyugdíj-visszaszámlálós kezdőlap;
+- napi kép helye;
+- Motorostúrák lap;
+- Projektek lap;
+- Bakancslista lap;
+- Beállítások képernyő;
+- világos/sötét rendszer-téma;
+- Gradle wrapper;
+- GitHub Actions debug build.
+
+A jelenlegi nyugdíjdátum **mintaérték**. A következő fejlesztési körben DataStore-ba tesszük, így az appból szerkeszthető és tartósan menthető lesz.
+
+## Technológia
+
 - Kotlin
 - Jetpack Compose
-- helyi, offline-first adattárolás
-- Room adatbázis
-- térképes funkciókhoz külön map/routing integráció
+- Material 3
+- minSdk 26 (Android 8.0)
+- offline-first felépítés
+- később Room + DataStore
+- a térképes/routing réteg külön kerül beépítésre
 
-A cél egy egyszerűen telepíthető APK, amely alapfunkcióiban internet és felhasználói fiók nélkül is használható.
+## Helyi fejlesztés
 
-## Fejlesztés
-
-A projekt Android Studióban készül.
-
-Helyi munkamappa:
+A projekt tervezett helye:
 
 ```text
 C:\Users\Lili\Documents\Projects\products\nyugdij
 ```
 
-A részletes koncepció a [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) fájlban található.
+Frissítés:
+
+```bash
+git pull
+```
+
+Ezután nyisd meg a projekt gyökérmappáját Android Studióban, várd meg a Gradle Sync-et, majd válassz Android emulátort vagy USB/Wi-Fi debugginggal csatlakoztatott valódi telefont.
+
+## Dokumentáció
+
+- [Termékspecifikáció](docs/PRODUCT_SPEC.md)
+- [Architektúra](docs/ARCHITECTURE.md)
