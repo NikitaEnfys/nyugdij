@@ -34,12 +34,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nikitaenfys.nyugdij.data.project.ProjectDao
 import com.nikitaenfys.nyugdij.data.project.ProjectEntity
 import com.nikitaenfys.nyugdij.data.project.ProjectTaskEntity
+import com.nikitaenfys.nyugdij.data.project.ProjectWithCost
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -50,6 +52,14 @@ private val projectStatuses = listOf(
     "Folyamatban",
     "Szünetel",
     "Kész",
+)
+
+private val taskTypes = listOf(
+    "Feladat",
+    "Eszközbeszerzés",
+    "Anyagbeszerzés",
+    "Szolgáltatás",
+    "Egyéb",
 )
 
 @Composable
@@ -75,7 +85,7 @@ private fun ProjectListScreen(
     dao: ProjectDao,
     onOpenProject: (Long) -> Unit,
 ) {
-    val projects by dao.observeProjects().collectAsState(initial = emptyList())
+    val projects by dao.observeProjectsWithCost().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var showCreateDialog by remember { mutableStateOf(false) }
 
@@ -111,8 +121,7 @@ private fun ProjectListScreen(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Ötletek, tervek és megvalósítások egy helyen.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        "Ötletek, tervek, beszerzések és teendők egy helyen.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -150,10 +159,10 @@ private fun ProjectListScreen(
                 }
             }
         } else {
-            items(projects, key = { it.id }) { project ->
+            items(projects, key = { it.project.id }) { row ->
                 ProjectListCard(
-                    project = project,
-                    onClick = { onOpenProject(project.id) },
+                    row = row,
+                    onClick = { onOpenProject(row.project.id) },
                 )
             }
         }
@@ -162,9 +171,10 @@ private fun ProjectListScreen(
 
 @Composable
 private fun ProjectListCard(
-    project: ProjectEntity,
+    row: ProjectWithCost,
     onClick: () -> Unit,
 ) {
+    val project = row.project
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -193,19 +203,17 @@ private fun ProjectListCard(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     project.description,
-                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                 )
             }
 
-            project.estimatedCost?.let { cost ->
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Becsült költség: ${formatForint(cost)}",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Becsült összköltség: ${formatForint(row.calculatedCost)}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
@@ -222,7 +230,8 @@ private fun ProjectDetailScreen(
 
     var showEditDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var showTaskDialog by remember { mutableStateOf(false) }
+    var editingTask by remember { mutableStateOf<ProjectTaskEntity?>(null) }
+    var creatingTask by remember { mutableStateOf(false) }
 
     val currentProject = project
     if (currentProject == null) {
@@ -265,9 +274,7 @@ private fun ProjectDetailScreen(
                             onBack()
                         }
                     },
-                ) {
-                    Text("Törlés")
-                }
+                ) { Text("Törlés") }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
@@ -277,23 +284,33 @@ private fun ProjectDetailScreen(
         )
     }
 
-    if (showTaskDialog) {
-        AddTaskDialog(
-            onDismiss = { showTaskDialog = false },
-            onAdd = { title ->
+    if (creatingTask || editingTask != null) {
+        ProjectTaskDialog(
+            initial = editingTask,
+            onDismiss = {
+                creatingTask = false
+                editingTask = null
+            },
+            onSave = { task ->
                 scope.launch {
-                    dao.insertTask(
-                        ProjectTaskEntity(
-                            projectId = projectId,
-                            title = title,
-                            orderIndex = tasks.size,
-                        ),
-                    )
-                    showTaskDialog = false
+                    if (task.id == 0L) {
+                        dao.insertTask(
+                            task.copy(
+                                projectId = projectId,
+                                orderIndex = tasks.size,
+                            ),
+                        )
+                    } else {
+                        dao.updateTask(task)
+                    }
+                    creatingTask = false
+                    editingTask = null
                 }
             },
         )
     }
+
+    val totalCost = tasks.sumOf { it.estimatedCost ?: 0.0 }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -331,13 +348,22 @@ private fun ProjectDetailScreen(
                         Text(currentProject.description)
                     }
 
-                    currentProject.estimatedCost?.let {
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            "Becsült költség: ${formatForint(it)}",
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        "Becsült összköltség",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        formatForint(totalCost),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        "A teendők és beszerzések becsült áraiból automatikusan számolva.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
 
                     if (currentProject.notes.isNotBlank()) {
                         Spacer(Modifier.height(14.dp))
@@ -373,20 +399,19 @@ private fun ProjectDetailScreen(
             ) {
                 Column {
                     Text(
-                        "Teendők",
+                        "Teendők és beszerzések",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
                     if (tasks.isNotEmpty()) {
                         Text(
                             "${tasks.count { it.completed }} / ${tasks.size} kész",
-                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                FilledTonalButton(onClick = { showTaskDialog = true }) {
-                    Text("+ Feladat")
+                FilledTonalButton(onClick = { creatingTask = true }) {
+                    Text("+ Tétel")
                 }
             }
         }
@@ -395,7 +420,7 @@ private fun ProjectDetailScreen(
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "Még nincs teendő. Bontsd kisebb lépésekre a projektet.",
+                        "Még nincs tétel. Adj hozzá feladatot, eszközt, anyagot vagy más beszerzést.",
                         modifier = Modifier.padding(18.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -403,34 +428,107 @@ private fun ProjectDetailScreen(
             }
         } else {
             items(tasks, key = { it.id }) { task ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(
-                            checked = task.completed,
-                            onCheckedChange = { checked ->
-                                scope.launch {
-                                    dao.updateTask(task.copy(completed = checked))
-                                }
-                            },
-                        )
-                        Text(
-                            task.title,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        TextButton(
-                            onClick = {
-                                scope.launch {
-                                    dao.deleteTask(task)
-                                }
-                            },
-                        ) {
-                            Text("Törlés")
+                ProjectTaskCard(
+                    task = task,
+                    onCheckedChange = { checked ->
+                        scope.launch {
+                            dao.updateTask(task.copy(completed = checked))
                         }
+                    },
+                    onEdit = { editingTask = task },
+                    onDelete = {
+                        scope.launch {
+                            dao.deleteTask(task)
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProjectTaskCard(
+    task: ProjectTaskEntity,
+    onCheckedChange: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
+    val displayTitle = task.title.ifBlank {
+        task.taskType?.takeIf { it.isNotBlank() } ?: "Névtelen tétel"
+    }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(
+                    checked = task.completed,
+                    onCheckedChange = onCheckedChange,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        displayTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    task.taskType?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                     }
+                }
+                task.estimatedCost?.let {
+                    Text(
+                        formatForint(it),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+
+            task.purchasePlace?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    "Beszerzés helye: $it",
+                    modifier = Modifier.padding(start = 48.dp, top = 6.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            task.notes?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    it,
+                    modifier = Modifier.padding(start = 48.dp, top = 6.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 36.dp, top = 6.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                task.purchaseUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                    TextButton(
+                        onClick = {
+                            val normalized = if (
+                                url.startsWith("http://") || url.startsWith("https://")
+                            ) url else "https://$url"
+                            uriHandler.openUri(normalized)
+                        },
+                    ) {
+                        Text("Link")
+                    }
+                }
+                TextButton(onClick = onEdit) {
+                    Text("Szerkesztés")
+                }
+                TextButton(onClick = onDelete) {
+                    Text("Törlés")
                 }
             }
         }
@@ -447,13 +545,6 @@ private fun ProjectEditorDialog(
     var projectTitle by remember(initial) { mutableStateOf(initial?.title.orEmpty()) }
     var description by remember(initial) { mutableStateOf(initial?.description.orEmpty()) }
     var status by remember(initial) { mutableStateOf(initial?.status ?: projectStatuses.first()) }
-    var estimatedCost by remember(initial) {
-        mutableStateOf(
-            initial?.estimatedCost
-                ?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() }
-                .orEmpty(),
-        )
-    }
     var notes by remember(initial) { mutableStateOf(initial?.notes.orEmpty()) }
     var statusMenuOpen by remember { mutableStateOf(false) }
 
@@ -461,9 +552,7 @@ private fun ProjectEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     OutlinedTextField(
                         value = projectTitle,
@@ -516,19 +605,6 @@ private fun ProjectEditorDialog(
                 }
                 item {
                     OutlinedTextField(
-                        value = estimatedCost,
-                        onValueChange = { value ->
-                            estimatedCost = value.filter {
-                                it.isDigit() || it == '.' || it == ','
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Becsült költség (Ft)") },
-                        singleLine = true,
-                    )
-                }
-                item {
-                    OutlinedTextField(
                         value = notes,
                         onValueChange = { notes = it },
                         modifier = Modifier.fillMaxWidth(),
@@ -543,16 +619,12 @@ private fun ProjectEditorDialog(
             Button(
                 enabled = projectTitle.isNotBlank(),
                 onClick = {
-                    val parsedCost = estimatedCost
-                        .replace(',', '.')
-                        .toDoubleOrNull()
-
                     onSave(
                         (initial ?: ProjectEntity(title = projectTitle.trim())).copy(
                             title = projectTitle.trim(),
                             description = description.trim(),
                             status = status,
-                            estimatedCost = parsedCost,
+                            estimatedCost = null,
                             notes = notes.trim(),
                             updatedAt = System.currentTimeMillis(),
                         ),
@@ -571,30 +643,153 @@ private fun ProjectEditorDialog(
 }
 
 @Composable
-private fun AddTaskDialog(
+private fun ProjectTaskDialog(
+    initial: ProjectTaskEntity?,
     onDismiss: () -> Unit,
-    onAdd: (String) -> Unit,
+    onSave: (ProjectTaskEntity) -> Unit,
 ) {
-    var title by remember { mutableStateOf("") }
+    var title by remember(initial) { mutableStateOf(initial?.title.orEmpty()) }
+    var taskType by remember(initial) { mutableStateOf(initial?.taskType) }
+    var estimatedCost by remember(initial) {
+        mutableStateOf(
+            initial?.estimatedCost
+                ?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() }
+                .orEmpty(),
+        )
+    }
+    var purchasePlace by remember(initial) {
+        mutableStateOf(initial?.purchasePlace.orEmpty())
+    }
+    var purchaseUrl by remember(initial) {
+        mutableStateOf(initial?.purchaseUrl.orEmpty())
+    }
+    var notes by remember(initial) {
+        mutableStateOf(initial?.notes.orEmpty())
+    }
+    var typeMenuOpen by remember { mutableStateOf(false) }
+
+    val parsedCost = estimatedCost.replace(',', '.').toDoubleOrNull()
+    val hasAnyContent = title.isNotBlank() ||
+        taskType != null ||
+        estimatedCost.isNotBlank() ||
+        purchasePlace.isNotBlank() ||
+        purchaseUrl.isNotBlank() ||
+        notes.isNotBlank()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Új teendő") },
+        title = {
+            Text(if (initial == null) "Új tétel" else "Tétel szerkesztése")
+        },
         text = {
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Feladat") },
-                singleLine = true,
-            )
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    Text(
+                        "Minden mező opcionális.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Megnevezés") },
+                        singleLine = true,
+                    )
+                }
+                item {
+                    Column {
+                        OutlinedButton(
+                            onClick = { typeMenuOpen = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Típus: ${taskType ?: "nincs megadva"}")
+                        }
+                        DropdownMenu(
+                            expanded = typeMenuOpen,
+                            onDismissRequest = { typeMenuOpen = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Nincs megadva") },
+                                onClick = {
+                                    taskType = null
+                                    typeMenuOpen = false
+                                },
+                            )
+                            taskTypes.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option) },
+                                    onClick = {
+                                        taskType = option
+                                        typeMenuOpen = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                item {
+                    OutlinedTextField(
+                        value = estimatedCost,
+                        onValueChange = { value ->
+                            estimatedCost = value.filter {
+                                it.isDigit() || it == '.' || it == ','
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Becsült ár (Ft)") },
+                        singleLine = true,
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = purchasePlace,
+                        onValueChange = { purchasePlace = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Beszerzés helye") },
+                        singleLine = true,
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = purchaseUrl,
+                        onValueChange = { purchaseUrl = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Weblink") },
+                        singleLine = true,
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Megjegyzés") },
+                        minLines = 2,
+                        maxLines = 4,
+                    )
+                }
+            }
         },
         confirmButton = {
             Button(
-                enabled = title.isNotBlank(),
-                onClick = { onAdd(title.trim()) },
+                enabled = hasAnyContent && (estimatedCost.isBlank() || parsedCost != null),
+                onClick = {
+                    onSave(
+                        (initial ?: ProjectTaskEntity(projectId = 0)).copy(
+                            title = title.trim(),
+                            taskType = taskType,
+                            estimatedCost = parsedCost,
+                            purchasePlace = purchasePlace.trim().ifBlank { null },
+                            purchaseUrl = purchaseUrl.trim().ifBlank { null },
+                            notes = notes.trim().ifBlank { null },
+                        ),
+                    )
+                },
             ) {
-                Text("Hozzáadás")
+                Text("Mentés")
             }
         },
         dismissButton = {
