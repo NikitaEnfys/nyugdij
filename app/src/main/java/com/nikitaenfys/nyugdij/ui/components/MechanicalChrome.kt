@@ -54,16 +54,17 @@ fun MechanicalPanel(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val body: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                    CutCornerShape,
-                )
-                .padding(18.dp),
-            content = content,
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = CutCornerShape,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                content = content,
+            )
+        }
     }
 
     Box(
@@ -78,7 +79,7 @@ fun MechanicalPanel(
 
 @Composable
 private fun BoxScope.MechanicalCornerOverlay() {
-    val line = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+    val line = MaterialTheme.colorScheme.primary.copy(alpha = 0.90f)
     Canvas(modifier = Modifier.matchParentSize()) {
         val s = 18.dp.toPx()
         val w = 1.2.dp.toPx()
