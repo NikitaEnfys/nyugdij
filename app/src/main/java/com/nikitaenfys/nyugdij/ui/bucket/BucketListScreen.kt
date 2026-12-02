@@ -9,15 +9,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -38,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nikitaenfys.nyugdij.data.bucket.BucketListDao
 import com.nikitaenfys.nyugdij.data.bucket.BucketListEntity
+import com.nikitaenfys.nyugdij.ui.components.MechanicalCard
 import kotlinx.coroutines.launch
 
 private val categories = listOf(
@@ -127,12 +131,17 @@ fun BucketListScreen(dao: BucketListDao) {
 
         if (items.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                MechanicalCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text("🌍", style = MaterialTheme.typography.displaySmall)
+                        Icon(
+                            imageVector = Icons.Rounded.Checklist,
+                            contentDescription = null,
+                            modifier = Modifier.size(54.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
                         Spacer(Modifier.height(12.dp))
                         Text(
                             "Még üres a bakancslista",
@@ -154,7 +163,7 @@ fun BucketListScreen(dao: BucketListDao) {
             }
         } else {
             items(items, key = { it.id }) { item ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                MechanicalCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
