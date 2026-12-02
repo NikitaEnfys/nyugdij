@@ -11,15 +11,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Construction
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +45,7 @@ import com.nikitaenfys.nyugdij.data.project.ProjectDao
 import com.nikitaenfys.nyugdij.data.project.ProjectEntity
 import com.nikitaenfys.nyugdij.data.project.ProjectTaskEntity
 import com.nikitaenfys.nyugdij.data.project.ProjectWithCost
+import com.nikitaenfys.nyugdij.ui.components.MechanicalCard
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -133,12 +137,17 @@ private fun ProjectListScreen(
 
         if (projects.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                MechanicalCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text("🛠️", style = MaterialTheme.typography.displaySmall)
+                        Icon(
+                            imageVector = Icons.Rounded.Construction,
+                            contentDescription = null,
+                            modifier = Modifier.size(54.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
                         Spacer(Modifier.height(12.dp))
                         Text(
                             "Még nincs projekt",
@@ -160,7 +169,7 @@ private fun ProjectListScreen(
             }
         } else {
             items(projects, key = { it.project.id }) { row ->
-                ProjectListCard(
+                ProjectListMechanicalCard(
                     row = row,
                     onClick = { onOpenProject(row.project.id) },
                 )
@@ -170,12 +179,12 @@ private fun ProjectListScreen(
 }
 
 @Composable
-private fun ProjectListCard(
+private fun ProjectListMechanicalCard(
     row: ProjectWithCost,
     onClick: () -> Unit,
 ) {
     val project = row.project
-    Card(
+    MechanicalCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
@@ -324,7 +333,7 @@ private fun ProjectDetailScreen(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            MechanicalCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -418,7 +427,7 @@ private fun ProjectDetailScreen(
 
         if (tasks.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                MechanicalCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         "Még nincs tétel. Adj hozzá feladatot, eszközt, anyagot vagy más beszerzést.",
                         modifier = Modifier.padding(18.dp),
@@ -428,7 +437,7 @@ private fun ProjectDetailScreen(
             }
         } else {
             items(tasks, key = { it.id }) { task ->
-                ProjectTaskCard(
+                ProjectTaskMechanicalCard(
                     task = task,
                     onCheckedChange = { checked ->
                         scope.launch {
@@ -448,7 +457,7 @@ private fun ProjectDetailScreen(
 }
 
 @Composable
-private fun ProjectTaskCard(
+private fun ProjectTaskMechanicalCard(
     task: ProjectTaskEntity,
     onCheckedChange: (Boolean) -> Unit,
     onEdit: () -> Unit,
@@ -459,7 +468,7 @@ private fun ProjectTaskCard(
         task.taskType?.takeIf { it.isNotBlank() } ?: "Névtelen tétel"
     }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    MechanicalCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
