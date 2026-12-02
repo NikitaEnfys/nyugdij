@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +45,7 @@ import com.nikitaenfys.nyugdij.map.PlaceSuggestion
 import com.nikitaenfys.nyugdij.map.RoutePoint
 import com.nikitaenfys.nyugdij.map.RouteResult
 import com.nikitaenfys.nyugdij.map.TourRoutingClient
+import com.nikitaenfys.nyugdij.ui.components.MechanicalCard
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -165,12 +169,17 @@ private fun TourListScreen(
 
         if (tours.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                MechanicalCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text("🏍️", style = MaterialTheme.typography.displaySmall)
+                        Icon(
+                            imageVector = Icons.Rounded.TwoWheeler,
+                            contentDescription = null,
+                            modifier = Modifier.size(54.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
                         Spacer(Modifier.height(12.dp))
                         Text(
                             "Még nincs túra",
@@ -192,7 +201,7 @@ private fun TourListScreen(
             }
         } else {
             items(tours, key = { it.id }) { tour ->
-                TourListCard(
+                TourListMechanicalCard(
                     tour = tour,
                     defaultFuelConsumption = defaultFuelConsumption,
                     defaultFuelPrice = defaultFuelPrice,
@@ -204,13 +213,13 @@ private fun TourListScreen(
 }
 
 @Composable
-private fun TourListCard(
+private fun TourListMechanicalCard(
     tour: TourEntity,
     defaultFuelConsumption: Double?,
     defaultFuelPrice: Double?,
     onClick: () -> Unit,
 ) {
-    Card(
+    MechanicalCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
     ) {
@@ -428,7 +437,7 @@ private fun TourDetailScreen(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            MechanicalCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp)) {
                     Text(
                         current.title.ifBlank { "Névtelen túra" },
@@ -550,7 +559,7 @@ private fun TourDetailScreen(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            MechanicalCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -612,7 +621,7 @@ private fun PlaceSection(
     onAdd: () -> Unit,
     onEdit: (TourPlaceEntity) -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    MechanicalCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
