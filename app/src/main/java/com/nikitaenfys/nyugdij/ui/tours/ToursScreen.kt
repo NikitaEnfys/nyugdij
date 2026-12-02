@@ -46,6 +46,11 @@ import com.nikitaenfys.nyugdij.map.RoutePoint
 import com.nikitaenfys.nyugdij.map.RouteResult
 import com.nikitaenfys.nyugdij.map.TourRoutingClient
 import com.nikitaenfys.nyugdij.ui.components.MechanicalCard
+import com.nikitaenfys.nyugdij.ui.components.SpecMetric
+import com.nikitaenfys.nyugdij.ui.components.RouteStrip
+import com.nikitaenfys.nyugdij.ui.components.MechanicalBadge
+import com.nikitaenfys.nyugdij.ui.components.MechanicalSectionHeader
+import com.nikitaenfys.nyugdij.ui.components.MechanicalPanel
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -145,31 +150,21 @@ private fun TourListScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Motorostúrák",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        "Valódi motoros útvonalak, megállók és költségek.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Button(onClick = { creating = true }) {
-                    Text("+ Új")
-                }
-            }
+            MechanicalSectionHeader(
+                title = "Motorostúrák",
+                subtitle = "Útvonal • üzemanyag • megállók",
+                icon = Icons.Rounded.TwoWheeler,
+                trailing = {
+                    Button(onClick = { creating = true }) {
+                        Text("+ ÚJ")
+                    }
+                },
+            )
         }
 
         if (tours.isEmpty()) {
             item {
-                MechanicalCard(modifier = Modifier.fillMaxWidth()) {
+                MechanicalPanel(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -219,45 +214,47 @@ private fun TourListMechanicalCard(
     defaultFuelPrice: Double?,
     onClick: () -> Unit,
 ) {
-    MechanicalCard(
+    MechanicalPanel(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
     ) {
-        Column(Modifier.padding(18.dp)) {
-            Text(
-                tour.title.ifBlank { "Névtelen túra" },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-
-            val routeLabel = listOf(tour.origin, tour.destination)
-                .filter { it.isNotBlank() }
-                .joinToString(" → ")
-
-            if (routeLabel.isNotBlank()) {
-                Spacer(Modifier.height(6.dp))
-                Text(routeLabel)
-            }
-
-            val summary = buildList {
-                tour.distanceKm?.let { add(formatKm(it)) }
-                calculateFuelLiters(
-                    distanceKm = tour.distanceKm,
-                    consumption = defaultFuelConsumption,
-                )?.let { add(formatLiters(it)) }
-                calculateFuelCost(
-                    distanceKm = tour.distanceKm,
-                    consumption = defaultFuelConsumption,
-                    fuelPrice = defaultFuelPrice,
-                )?.let { add(formatForint(it)) }
-            }
-
-            if (summary.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    summary.joinToString(" • "),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tour.title.ifBlank { "Névtelen túra" },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
                 )
+                Spacer(Modifier.height(4.dp))
+                MechanicalBadge(
+                    if (tour.distanceKm == null) "TERVEZÉS" else "ÚTVONAL KÉSZ",
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        RouteStrip(
+            origin = tour.origin,
+            destination = tour.destination,
+        )
+
+        val distance = tour.distanceKm
+        val liters = calculateFuelLiters(distance, defaultFuelConsumption)
+        val cost = calculateFuelCost(distance, defaultFuelConsumption, defaultFuelPrice)
+
+        if (distance != null || liters != null || cost != null) {
+            Spacer(Modifier.height(14.dp))
+            if (distance != null) SpecMetric("Távolság", formatKm(distance))
+            if (liters != null) {
+                Spacer(Modifier.height(6.dp))
+                SpecMetric("Üzemanyag", formatLiters(liters))
+            }
+            if (cost != null) {
+                Spacer(Modifier.height(6.dp))
+                SpecMetric("Becsült költség", formatForint(cost))
             }
         }
     }
@@ -437,7 +434,7 @@ private fun TourDetailScreen(
         }
 
         item {
-            MechanicalCard(modifier = Modifier.fillMaxWidth()) {
+            MechanicalPanel(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp)) {
                     Text(
                         current.title.ifBlank { "Névtelen túra" },
@@ -445,13 +442,11 @@ private fun TourDetailScreen(
                         fontWeight = FontWeight.Bold,
                     )
 
-                    val routeLabel = listOf(current.origin, current.destination)
-                        .filter { it.isNotBlank() }
-                        .joinToString(" → ")
-                    if (routeLabel.isNotBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(routeLabel)
-                    }
+                    Spacer(Modifier.height(12.dp))
+                    RouteStrip(
+                        origin = current.origin,
+                        destination = current.destination,
+                    )
 
                     Spacer(Modifier.height(12.dp))
                     when {
@@ -1047,16 +1042,7 @@ private fun CompanionDialog(
 
 @Composable
 private fun InfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            label,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(value, fontWeight = FontWeight.SemiBold)
-    }
+    SpecMetric(label = label, value = value)
 }
 
 private fun buildRoutePoints(
