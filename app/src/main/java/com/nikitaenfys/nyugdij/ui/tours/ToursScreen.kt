@@ -47,6 +47,7 @@ import com.nikitaenfys.nyugdij.map.RouteResult
 import com.nikitaenfys.nyugdij.map.TourRoutingClient
 import com.nikitaenfys.nyugdij.ui.components.MechanicalCard
 import com.nikitaenfys.nyugdij.ui.components.SpecMetric
+import com.nikitaenfys.nyugdij.ui.components.SubpageHeader
 import com.nikitaenfys.nyugdij.ui.components.RouteStrip
 import com.nikitaenfys.nyugdij.ui.components.MechanicalBadge
 import com.nikitaenfys.nyugdij.ui.components.MechanicalSectionHeader
@@ -428,9 +429,10 @@ private fun TourDetailScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            TextButton(onClick = onBack) {
-                Text("← Vissza a túrákhoz")
-            }
+            SubpageHeader(
+                title = current.title.ifBlank { "Túra részletei" },
+                onBack = onBack,
+            )
         }
 
         item {
