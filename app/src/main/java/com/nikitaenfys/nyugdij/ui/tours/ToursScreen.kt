@@ -714,30 +714,12 @@ private fun TourMapScreen(
     val markers = buildMapMarkers(current, places)
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onBack) {
-                Text("← Vissza")
-            }
-            Column {
-                Text(
-                    current.title.ifBlank { "Túratérkép" },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                route?.let {
-                    Text(
-                        formatKm(it.distanceKm),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+        SubpageHeader(
+            title = current.title.ifBlank { "Túratérkép" },
+            subtitle = route?.let { formatKm(it.distanceKm) } ?: "Útvonal betöltése…",
+            onBack = onBack,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
 
         if (routePoints.size < 2) {
             Box(
