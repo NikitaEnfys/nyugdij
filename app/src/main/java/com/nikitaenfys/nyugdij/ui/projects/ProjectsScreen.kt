@@ -46,6 +46,10 @@ import com.nikitaenfys.nyugdij.data.project.ProjectEntity
 import com.nikitaenfys.nyugdij.data.project.ProjectTaskEntity
 import com.nikitaenfys.nyugdij.data.project.ProjectWithCost
 import com.nikitaenfys.nyugdij.ui.components.MechanicalCard
+import com.nikitaenfys.nyugdij.ui.components.SpecMetric
+import com.nikitaenfys.nyugdij.ui.components.MechanicalBadge
+import com.nikitaenfys.nyugdij.ui.components.MechanicalSectionHeader
+import com.nikitaenfys.nyugdij.ui.components.MechanicalPanel
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -113,31 +117,21 @@ private fun ProjectListScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Nyugdíjas projektek",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        "Ötletek, tervek, beszerzések és teendők egy helyen.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Button(onClick = { showCreateDialog = true }) {
-                    Text("+ Új")
-                }
-            }
+            MechanicalSectionHeader(
+                title = "Nyugdíjas projektek",
+                subtitle = "Műhelytervek • feladatok • beszerzések",
+                icon = Icons.Rounded.Construction,
+                trailing = {
+                    Button(onClick = { showCreateDialog = true }) {
+                        Text("+ ÚJ")
+                    }
+                },
+            )
         }
 
         if (projects.isEmpty()) {
             item {
-                MechanicalCard(modifier = Modifier.fillMaxWidth()) {
+                MechanicalPanel(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -184,44 +178,36 @@ private fun ProjectListMechanicalCard(
     onClick: () -> Unit,
 ) {
     val project = row.project
-    MechanicalCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+    MechanicalPanel(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
     ) {
-        Column(Modifier.padding(18.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     project.title,
-                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
-                Text(
-                    project.status,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Spacer(Modifier.height(6.dp))
+                MechanicalBadge(project.status)
             }
+            SpecMetric(
+                label = "Keret",
+                value = formatForint(row.calculatedCost),
+                modifier = Modifier.weight(0.9f),
+            )
+        }
 
-            if (project.description.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    project.description,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
+        if (project.description.isNotBlank()) {
+            Spacer(Modifier.height(12.dp))
             Text(
-                "Becsült összköltség: ${formatForint(row.calculatedCost)}",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
+                project.description,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
             )
         }
     }
@@ -333,7 +319,7 @@ private fun ProjectDetailScreen(
         }
 
         item {
-            MechanicalCard(modifier = Modifier.fillMaxWidth()) {
+            MechanicalPanel(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -345,11 +331,7 @@ private fun ProjectDetailScreen(
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text(
-                            currentProject.status,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        MechanicalBadge(currentProject.status)
                     }
 
                     if (currentProject.description.isNotBlank()) {
@@ -427,7 +409,7 @@ private fun ProjectDetailScreen(
 
         if (tasks.isEmpty()) {
             item {
-                MechanicalCard(modifier = Modifier.fillMaxWidth()) {
+                MechanicalPanel(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         "Még nincs tétel. Adj hozzá feladatot, eszközt, anyagot vagy más beszerzést.",
                         modifier = Modifier.padding(18.dp),
@@ -468,7 +450,7 @@ private fun ProjectTaskMechanicalCard(
         task.taskType?.takeIf { it.isNotBlank() } ?: "Névtelen tétel"
     }
 
-    MechanicalCard(modifier = Modifier.fillMaxWidth()) {
+    MechanicalPanel(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
