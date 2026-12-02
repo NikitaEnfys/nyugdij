@@ -42,6 +42,9 @@ import androidx.compose.ui.unit.dp
 import com.nikitaenfys.nyugdij.data.bucket.BucketListDao
 import com.nikitaenfys.nyugdij.data.bucket.BucketListEntity
 import com.nikitaenfys.nyugdij.ui.components.MechanicalCard
+import com.nikitaenfys.nyugdij.ui.components.MechanicalBadge
+import com.nikitaenfys.nyugdij.ui.components.MechanicalSectionHeader
+import com.nikitaenfys.nyugdij.ui.components.MechanicalPanel
 import kotlinx.coroutines.launch
 
 private val categories = listOf(
@@ -106,32 +109,25 @@ fun BucketListScreen(dao: BucketListDao) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Bakancslista",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        if (items.isEmpty()) "Minden, amit egyszer jó lenne átélni."
-                        else "${items.count { it.completed }} / ${items.size} teljesítve",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Button(onClick = { creating = true }) {
-                    Text("+ Új")
-                }
-            }
+            MechanicalSectionHeader(
+                title = "Bakancslista",
+                subtitle = if (items.isEmpty()) {
+                    "Expedíciós napló • élmények • célok"
+                } else {
+                    "${items.count { it.completed }} / ${items.size} teljesítve"
+                },
+                icon = Icons.Rounded.Checklist,
+                trailing = {
+                    Button(onClick = { creating = true }) {
+                        Text("+ ÚJ")
+                    }
+                },
+            )
         }
 
         if (items.isEmpty()) {
             item {
-                MechanicalCard(modifier = Modifier.fillMaxWidth()) {
+                MechanicalPanel(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -163,7 +159,7 @@ fun BucketListScreen(dao: BucketListDao) {
             }
         } else {
             items(items, key = { it.id }) { item ->
-                MechanicalCard(modifier = Modifier.fillMaxWidth()) {
+                MechanicalPanel(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -192,10 +188,8 @@ fun BucketListScreen(dao: BucketListDao) {
                                         TextDecoration.None
                                     },
                                 )
-                                Text(
-                                    item.category,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
+                                MechanicalBadge(
+                                    if (item.completed) "TELJESÍTVE" else item.category,
                                 )
                             }
                         }
