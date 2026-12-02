@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -46,6 +47,7 @@ import com.nikitaenfys.nyugdij.map.RoutePoint
 import com.nikitaenfys.nyugdij.map.RouteResult
 import com.nikitaenfys.nyugdij.map.TourRoutingClient
 import com.nikitaenfys.nyugdij.ui.components.MechanicalCard
+import com.nikitaenfys.nyugdij.ui.components.CompactListToolbar
 import com.nikitaenfys.nyugdij.ui.components.SpecMetric
 import com.nikitaenfys.nyugdij.ui.components.SubpageHeader
 import com.nikitaenfys.nyugdij.ui.components.RouteStrip
@@ -151,15 +153,13 @@ private fun TourListScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            MechanicalSectionHeader(
-                title = "Motorostúrák",
-                subtitle = "Útvonal • üzemanyag • megállók",
-                icon = Icons.Rounded.TwoWheeler,
-                trailing = {
-                    Button(onClick = { creating = true }) {
-                        Text("+ ÚJ")
-                    }
+            CompactListToolbar(
+                summary = if (tours.isEmpty()) {
+                    "Még nincs mentett túra"
+                } else {
+                    "${tours.size} mentett túra"
                 },
+                onAdd = { creating = true },
             )
         }
 
@@ -237,10 +237,29 @@ private fun TourListMechanicalCard(
         }
 
         Spacer(Modifier.height(14.dp))
-        RouteStrip(
-            origin = tour.origin,
-            destination = tour.destination,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                displayCity(tour.origin),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Icon(
+                imageVector = Icons.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                displayCity(tour.destination),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
 
         val distance = tour.distanceKm
         val liters = calculateFuelLiters(distance, defaultFuelConsumption)
@@ -1117,6 +1136,31 @@ private fun calculateFuelCost(
     val liters = calculateFuelLiters(distanceKm, consumption) ?: return null
     val price = fuelPrice ?: return null
     return liters * price
+}
+
+private fun displayCity(label: String): String {
+    if (label.isBlank()) return "Nincs megadva"
+
+    val parts = label
+        .split(",")
+        .map { it.trim() }
+        .filter { it.isNotBlank() }
+
+    if (parts.isEmpty()) return label.trim()
+    if (parts.size == 1) return parts.first()
+
+    val secondLooksLikePostalCode = parts.getOrNull(1)
+        ?.let { part ->
+            part.any(Char::isDigit) &&
+                part.length <= 10 &&
+                part.none { it == '/' }
+        } == true
+
+    return when {
+        secondLooksLikePostalCode && parts.size >= 3 -> parts[2]
+        parts.first().any(Char::isDigit) && parts.size >= 2 -> parts[1]
+        else -> parts.first()
+    }
 }
 
 private fun formatKm(value: Double): String = formatNumber(value, 1) + " km"
