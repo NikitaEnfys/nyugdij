@@ -215,6 +215,10 @@ private fun TourListMechanicalCard(
     defaultFuelPrice: Double?,
     onClick: () -> Unit,
 ) {
+    val distance = tour.distanceKm
+    val liters = calculateFuelLiters(distance, defaultFuelConsumption)
+    val cost = calculateFuelCost(distance, defaultFuelConsumption, defaultFuelPrice)
+
     MechanicalPanel(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
@@ -222,21 +226,21 @@ private fun TourListMechanicalCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    tour.title.ifBlank { "Névtelen túra" },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(4.dp))
-                MechanicalBadge(
-                    if (tour.distanceKm == null) "TERVEZÉS" else "ÚTVONAL KÉSZ",
-                )
-            }
+            Text(
+                tour.title.ifBlank { "Névtelen túra" },
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            MechanicalBadge(
+                if (tour.distanceKm == null) "TERVEZÉS" else "KÉSZ",
+            )
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -261,22 +265,58 @@ private fun TourListMechanicalCard(
             )
         }
 
-        val distance = tour.distanceKm
-        val liters = calculateFuelLiters(distance, defaultFuelConsumption)
-        val cost = calculateFuelCost(distance, defaultFuelConsumption, defaultFuelPrice)
-
         if (distance != null || liters != null || cost != null) {
             Spacer(Modifier.height(14.dp))
-            if (distance != null) SpecMetric("Távolság", formatKm(distance))
-            if (liters != null) {
-                Spacer(Modifier.height(6.dp))
-                SpecMetric("Üzemanyag", formatLiters(liters))
-            }
-            if (cost != null) {
-                Spacer(Modifier.height(6.dp))
-                SpecMetric("Becsült költség", formatForint(cost))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                distance?.let {
+                    TourCardMetric(
+                        label = "Táv",
+                        value = formatKm(it),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                liters?.let {
+                    TourCardMetric(
+                        label = "Benzin",
+                        value = formatLiters(it),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                cost?.let {
+                    TourCardMetric(
+                        label = "Költség",
+                        value = formatForint(it),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun TourCardMetric(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
