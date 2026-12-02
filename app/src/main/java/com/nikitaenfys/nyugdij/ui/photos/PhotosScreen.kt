@@ -1,6 +1,7 @@
 package com.nikitaenfys.nyugdij.ui.photos
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -167,7 +172,7 @@ fun PhotosScreen() {
 }
 
 @Composable
-private fun PhotoViewerDialog(
+fun PhotoViewerDialog(
     photos: List<String>,
     initialIndex: Int,
     onDismiss: () -> Unit,
@@ -175,6 +180,9 @@ private fun PhotoViewerDialog(
     var index by remember(initialIndex, photos) {
         mutableIntStateOf(initialIndex.coerceIn(0, photos.lastIndex.coerceAtLeast(0)))
     }
+    var controlsVisible by remember { mutableStateOf(true) }
+    var scale by remember(index) { mutableFloatStateOf(1f) }
+    var offset by remember(index) { mutableStateOf(Offset.Zero) }
 
     if (photos.isEmpty()) return
 
@@ -189,59 +197,85 @@ private fun PhotoViewerDialog(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(index) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            val newScale = (scale * zoom).coerceIn(1f, 5f)
+                            scale = newScale
+                            offset = if (newScale <= 1.01f) {
+                                Offset.Zero
+                            } else {
+                                offset + pan
+                            }
+                        }
+                    }
+                    .clickable {
+                        controlsVisible = !controlsVisible
+                    },
+            ) {
                 OfflinePhotoImage(
                     assetPath = photos[index],
-                    targetSizePx = 1800,
+                    targetSizePx = 2200,
                     contentScale = ContentScale.Fit,
                     contentDescription = "Családi fotó nagyítva",
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(vertical = 70.dp),
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            translationX = offset.x
+                            translationY = offset.y
+                        },
                 )
 
-                FilledIconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(18.dp),
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Bezárás")
-                }
-
-                if (photos.size > 1) {
+                if (controlsVisible) {
                     FilledIconButton(
-                        onClick = {
-                            index = if (index == 0) photos.lastIndex else index - 1
-                        },
+                        onClick = onDismiss,
                         modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .padding(14.dp),
+                            .align(Alignment.TopEnd)
+                            .padding(18.dp),
                     ) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "Előző kép")
+                        Icon(Icons.Rounded.Close, contentDescription = "Bezárás")
                     }
 
-                    FilledIconButton(
-                        onClick = {
-                            index = if (index == photos.lastIndex) 0 else index + 1
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .padding(14.dp),
-                    ) {
-                        Icon(Icons.Rounded.ArrowForward, contentDescription = "Következő kép")
-                    }
-                }
+                    if (photos.size > 1) {
+                        FilledIconButton(
+                            onClick = {
+                                index = if (index == 0) photos.lastIndex else index - 1
+                                controlsVisible = true
+                            },
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .padding(14.dp),
+                        ) {
+                            Icon(Icons.Rounded.ArrowBack, contentDescription = "Előző kép")
+                        }
 
-                Text(
-                    text = "${index + 1} / ${photos.size}",
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(24.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.Bold,
-                )
+                        FilledIconButton(
+                            onClick = {
+                                index = if (index == photos.lastIndex) 0 else index + 1
+                                controlsVisible = true
+                            },
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(14.dp),
+                        ) {
+                            Icon(Icons.Rounded.ArrowForward, contentDescription = "Következő kép")
+                        }
+                    }
+
+                    Text(
+                        text = "${index + 1} / ${photos.size}",
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(24.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }
