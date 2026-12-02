@@ -240,6 +240,7 @@ fun RouteStrip(
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
+        val routeColor = MaterialTheme.colorScheme.primary
         Box(
             modifier = Modifier
                 .padding(start = 5.dp)
@@ -247,7 +248,7 @@ fun RouteStrip(
         ) {
             Canvas(modifier = Modifier.size(12.dp, 18.dp)) {
                 drawLine(
-                    color = lineColor(),
+                    color = routeColor,
                     start = Offset(size.width / 2f, 0f),
                     end = Offset(size.width / 2f, size.height),
                     strokeWidth = 1.2.dp.toPx(),
@@ -275,18 +276,17 @@ fun RouteStrip(
 
 @Composable
 private fun RouteNode() {
+    val routeColor = MaterialTheme.colorScheme.primary
     Canvas(modifier = Modifier.size(12.dp)) {
         drawCircle(
-            color = lineColor(),
+            color = routeColor,
             radius = size.minDimension / 2f,
             style = Stroke(width = 1.5.dp.toPx()),
         )
         drawCircle(
-            color = lineColor(),
+            color = routeColor,
             radius = size.minDimension / 5f,
         )
     }
 }
 
-@Composable
-private fun lineColor() = MaterialTheme.colorScheme.primary
