@@ -75,6 +75,10 @@ import com.nikitaenfys.nyugdij.ui.components.AnimatedNumber
 import com.nikitaenfys.nyugdij.ui.components.AnimatedTextNumber
 import com.nikitaenfys.nyugdij.ui.components.ExpandableCard
 import com.nikitaenfys.nyugdij.ui.components.ThemedBackground
+import com.nikitaenfys.nyugdij.ui.components.BlueprintDivider
+import com.nikitaenfys.nyugdij.ui.components.MechanicalBadge
+import com.nikitaenfys.nyugdij.ui.components.MechanicalSectionHeader
+import com.nikitaenfys.nyugdij.ui.components.MechanicalPanel
 import com.nikitaenfys.nyugdij.ui.projects.ProjectsScreen
 import com.nikitaenfys.nyugdij.ui.theme.NyugdijTheme
 import com.nikitaenfys.nyugdij.ui.tours.ToursScreen
@@ -181,22 +185,59 @@ private fun RetirementApp() {
         },
         bottomBar = {
             if (!settingsOpen) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                     tonalElevation = 0.dp,
                 ) {
-                    MainTab.entries.forEach { tab ->
-                        NavigationBarItem(
-                            selected = selectedTab == tab,
-                            onClick = { selectedTab = tab },
-                            icon = {
-                                Icon(
-                                    imageVector = tab.icon,
-                                    contentDescription = tab.label,
-                                )
-                            },
-                            label = { Text(tab.label) },
-                        )
+                    Column {
+                        BlueprintDivider()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                        ) {
+                            MainTab.entries.forEach { tab ->
+                                val selected = selectedTab == tab
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { selectedTab = tab }
+                                        .padding(vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Icon(
+                                        imageVector = tab.icon,
+                                        contentDescription = tab.label,
+                                        tint = if (selected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        tab.label.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .height(2.dp)
+                                            .fillMaxWidth(0.45f)
+                                            .background(
+                                                if (selected) MaterialTheme.colorScheme.primary
+                                                else androidx.compose.ui.graphics.Color.Transparent,
+                                            ),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -289,11 +330,11 @@ private fun HomeScreen(
         }
 
         item {
-            Text(
-                "Ami már vár rád",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 4.dp),
+            MechanicalSectionHeader(
+                title = "Ami már vár rád",
+                subtitle = "Élő állapot a tervekről",
+                icon = Icons.Rounded.Construction,
+                modifier = Modifier.padding(top = 2.dp),
             )
         }
 
@@ -333,16 +374,8 @@ private fun RetirementCountdownCard(
     retirementDate: LocalDate?,
     onOpenSettings: () -> Unit,
 ) {
-    Card(
+    MechanicalPanel(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-        ),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-        ),
-        shape = MaterialTheme.shapes.extraLarge,
     ) {
         if (retirementDate == null) {
             Column(
@@ -379,7 +412,7 @@ private fun RetirementCountdownCard(
                     Text("Dátum beállítása")
                 }
             }
-            return@Card
+            return@MechanicalPanel
         }
 
         var secondsLeft by remember(retirementDate) { mutableLongStateOf(0L) }
@@ -409,9 +442,11 @@ private fun RetirementCountdownCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 26.dp),
+                .padding(horizontal = 6.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            MechanicalBadge("RETIREMENT TIMER")
+            Spacer(Modifier.height(10.dp))
             Text(
                 "MÁR CSAK",
                 style = MaterialTheme.typography.labelLarge,
@@ -521,15 +556,8 @@ private fun DashboardStatCard(
     value: Int,
     label: String,
 ) {
-    Card(
+    MechanicalPanel(
         modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
-        ),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
-        ),
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
