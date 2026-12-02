@@ -652,12 +652,12 @@ private fun LaunchGiftOverlay(
         animationSpec = tween(durationMillis = 720),
         label = "gift-rotation",
     )
-    val alpha by animateFloatAsState(
+    val giftAlpha by animateFloatAsState(
         targetValue = if (falling) 0f else 1f,
         animationSpec = tween(durationMillis = 650),
         label = "gift-alpha",
     )
-    val scale by animateFloatAsState(
+    val giftScale by animateFloatAsState(
         targetValue = if (falling) 0.82f else 1f,
         animationSpec = tween(durationMillis = 720),
         label = "gift-scale",
@@ -676,9 +676,9 @@ private fun LaunchGiftOverlay(
             .graphicsLayer {
                 translationY = fallOffset
                 rotationZ = rotation
-                alpha = alpha
-                scaleX = scale
-                scaleY = scale
+                alpha = giftAlpha
+                scaleX = giftScale
+                scaleY = giftScale
             }
             .clickable(enabled = !falling) {
                 falling = true
