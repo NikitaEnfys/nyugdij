@@ -8,6 +8,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -73,6 +74,7 @@ import com.nikitaenfys.nyugdij.ui.bucket.BucketListScreen
 import com.nikitaenfys.nyugdij.ui.components.AnimatedNumber
 import com.nikitaenfys.nyugdij.ui.components.AnimatedTextNumber
 import com.nikitaenfys.nyugdij.ui.components.ExpandableCard
+import com.nikitaenfys.nyugdij.ui.components.ThemedBackground
 import com.nikitaenfys.nyugdij.ui.projects.ProjectsScreen
 import com.nikitaenfys.nyugdij.ui.theme.NyugdijTheme
 import com.nikitaenfys.nyugdij.ui.tours.ToursScreen
@@ -130,8 +132,18 @@ private fun RetirementApp() {
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
     var settingsOpen by remember { mutableStateOf(false) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    val backgroundRes = if (!settingsOpen && selectedTab == MainTab.TOURS) {
+        R.drawable.bg_tours_cane_cruiser
+    } else {
+        R.drawable.bg_home_cane_cruiser
+    }
+
+    ThemedBackground(
+        backgroundRes = backgroundRes,
+        scrimAlpha = if (selectedTab == MainTab.TOURS && !settingsOpen) 0.13f else 0.20f,
+    ) {
+        Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -161,15 +173,17 @@ private fun RetirementApp() {
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.primary,
                 ),
             )
         },
         bottomBar = {
             if (!settingsOpen) {
                 NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 6.dp,
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    tonalElevation = 0.dp,
                 ) {
                     MainTab.entries.forEach { tab ->
                         NavigationBarItem(
@@ -240,6 +254,7 @@ private fun RetirementApp() {
                     }
                 }
             }
+        }
         }
     }
 }
@@ -321,7 +336,11 @@ private fun RetirementCountdownCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+        ),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
         ),
         shape = MaterialTheme.shapes.extraLarge,
     ) {
@@ -353,7 +372,7 @@ private fun RetirementCountdownCard(
                 Text(
                     "Állítsd be a dátumot, és elindul a másodperc-pontos visszaszámlálás.",
                     textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(18.dp))
                 Button(onClick = onOpenSettings) {
@@ -425,7 +444,7 @@ private fun RetirementCountdownCard(
             Text(
                 retirementDate.format(formatter),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -441,7 +460,7 @@ private fun CountdownUnit(
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
         ) {
             AnimatedTextNumber(
                 text = value.toString().padStart(2, '0'),
@@ -452,7 +471,7 @@ private fun CountdownUnit(
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -469,7 +488,7 @@ private fun DailyPhotoCard() {
                 .fillMaxWidth()
                 .height(220.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.tertiaryContainer),
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.58f)),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -505,7 +524,11 @@ private fun DashboardStatCard(
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
+        ),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
         ),
     ) {
         Column(
