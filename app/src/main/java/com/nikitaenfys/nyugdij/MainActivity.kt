@@ -91,6 +91,7 @@ import com.nikitaenfys.nyugdij.ui.projects.ProjectsScreen
 import com.nikitaenfys.nyugdij.ui.photos.OfflinePhotoImage
 import com.nikitaenfys.nyugdij.ui.photos.OfflinePhotoLibrary
 import com.nikitaenfys.nyugdij.ui.photos.PhotosScreen
+import com.nikitaenfys.nyugdij.ui.photos.PhotoViewerDialog
 import com.nikitaenfys.nyugdij.ui.theme.NyugdijTheme
 import com.nikitaenfys.nyugdij.ui.tours.ToursScreen
 import kotlinx.coroutines.delay
@@ -323,7 +324,6 @@ private fun RetirementApp() {
                             activeProjectCount = activeProjectCount,
                             completedBucketCount = completedBucketCount,
                             onOpenSettings = { settingsOpen = true },
-                            onOpenGallery = { selectedTab = MainTab.PHOTOS },
                         )
 
                         MainTab.TOURS -> ToursScreen(
@@ -350,7 +350,6 @@ private fun HomeScreen(
     activeProjectCount: Int,
     completedBucketCount: Int,
     onOpenSettings: () -> Unit,
-    onOpenGallery: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -370,7 +369,7 @@ private fun HomeScreen(
         }
 
         item {
-            DailyPhotoCard(onOpenGallery = onOpenGallery)
+            DailyPhotoCard()
         }
 
         item {
@@ -557,9 +556,7 @@ private fun CountdownUnit(
 }
 
 @Composable
-private fun DailyPhotoCard(
-    onOpenGallery: () -> Unit,
-) {
+private fun DailyPhotoCard() {
     val context = LocalContext.current
     val photos = remember(context) {
         OfflinePhotoLibrary.photoPaths(context.applicationContext)
@@ -567,69 +564,44 @@ private fun DailyPhotoCard(
     val todayPhoto = remember(photos, LocalDate.now()) {
         OfflinePhotoLibrary.dailyPhotoPath(photos)
     }
+    var showViewer by remember { mutableStateOf(false) }
 
-    ExpandableCard(
-        title = "A nap képe",
-        icon = Icons.Rounded.PhotoCamera,
-        initiallyExpanded = true,
-    ) {
-        val photo = todayPhoto
-        if (photo == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.58f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Rounded.PhotoCamera,
-                        contentDescription = null,
-                        modifier = Modifier.size(52.dp),
-                        tint = MaterialTheme.colorScheme.tertiary,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        "A végleges fotócsomag itt jelenik meg",
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        } else {
-            OfflinePhotoImage(
-                assetPath = photo,
-                targetSizePx = 1100,
-                contentScale = ContentScale.Crop,
-                contentDescription = "A nap családi képe",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp)
-                    .clip(RoundedCornerShape(18.dp)),
-            )
-        }
+    val photo = todayPhoto
+    if (showViewer && photo != null) {
+        PhotoViewerDialog(
+            photos = listOf(photo),
+            initialIndex = 0,
+            onDismiss = { showViewer = false },
+        )
+    }
 
-        Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+    if (photo == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(300.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
-                if (photos.isEmpty()) {
-                    "A fotók a végleges APK-ba lesznek beépítve."
-                } else {
-                    "${photos.size} offline kép • minden nap másik"
-                },
-                modifier = Modifier.weight(1f),
+                "A napi fotó itt jelenik meg",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMedium,
             )
-            Button(onClick = onOpenGallery) {
-                Text("Galéria")
-            }
         }
+    } else {
+        OfflinePhotoImage(
+            assetPath = photo,
+            targetSizePx = 1400,
+            contentScale = ContentScale.Crop,
+            contentDescription = "A nap családi képe",
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(310.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .clickable { showViewer = true },
+        )
     }
 }
 
