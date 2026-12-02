@@ -16,6 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -96,27 +98,86 @@ fun AnimatedTextNumber(
 fun FriendlyLoadingIndicator(
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "loading")
-    val alpha by transition.animateFloat(
+    val transition = rememberInfiniteTransition(label = "mechanical-loading")
+    val rotation by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "loading-rotation",
+    )
+    val pulse by transition.animateFloat(
         initialValue = 0.45f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(700),
+            animation = tween(650),
             repeatMode = RepeatMode.Reverse,
         ),
-        label = "loading-alpha",
+        label = "loading-pulse",
     )
+    val bronze = MaterialTheme.colorScheme.primary
 
     Box(
-        modifier = modifier,
+        modifier = modifier.size(52.dp),
         contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator(
+        Canvas(
             modifier = Modifier
-                .size(42.dp)
-                .alpha(alpha),
-            strokeWidth = 4.dp,
-        )
+                .matchParentSize()
+                .rotate(rotation),
+        ) {
+            val stroke = 2.dp.toPx()
+            drawArc(
+                color = bronze.copy(alpha = 0.28f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(stroke),
+            )
+            drawArc(
+                color = bronze,
+                startAngle = -55f,
+                sweepAngle = 135f,
+                useCenter = false,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 3.dp.toPx(),
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                ),
+            )
+            repeat(8) { index ->
+                val angle = Math.toRadians((index * 45.0))
+                val r1 = size.minDimension * 0.34f
+                val r2 = size.minDimension * 0.43f
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                drawLine(
+                    color = bronze.copy(alpha = 0.60f),
+                    start = androidx.compose.ui.geometry.Offset(
+                        cx + (kotlin.math.cos(angle) * r1).toFloat(),
+                        cy + (kotlin.math.sin(angle) * r1).toFloat(),
+                    ),
+                    end = androidx.compose.ui.geometry.Offset(
+                        cx + (kotlin.math.cos(angle) * r2).toFloat(),
+                        cy + (kotlin.math.sin(angle) * r2).toFloat(),
+                    ),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .alpha(pulse),
+        ) {
+            Surface(
+                modifier = Modifier.matchParentSize(),
+                shape = CircleShape,
+                color = bronze,
+                content = {},
+            )
+        }
     }
 }
 
@@ -129,17 +190,10 @@ fun ExpandableCard(
 ) {
     var expanded by remember { mutableStateOf(initiallyExpanded) }
 
-    Card(
+    MechanicalPanel(
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
-        ),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.36f),
-        ),
     ) {
         Column {
             Row(
