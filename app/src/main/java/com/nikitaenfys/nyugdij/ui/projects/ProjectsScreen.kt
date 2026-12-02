@@ -46,6 +46,7 @@ import com.nikitaenfys.nyugdij.data.project.ProjectEntity
 import com.nikitaenfys.nyugdij.data.project.ProjectTaskEntity
 import com.nikitaenfys.nyugdij.data.project.ProjectWithCost
 import com.nikitaenfys.nyugdij.ui.components.MechanicalCard
+import com.nikitaenfys.nyugdij.ui.components.CompactListToolbar
 import com.nikitaenfys.nyugdij.ui.components.SpecMetric
 import com.nikitaenfys.nyugdij.ui.components.SubpageHeader
 import com.nikitaenfys.nyugdij.ui.components.MechanicalBadge
@@ -118,15 +119,13 @@ private fun ProjectListScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            MechanicalSectionHeader(
-                title = "Nyugdíjas projektek",
-                subtitle = "Műhelytervek • feladatok • beszerzések",
-                icon = Icons.Rounded.Construction,
-                trailing = {
-                    Button(onClick = { showCreateDialog = true }) {
-                        Text("+ ÚJ")
-                    }
+            CompactListToolbar(
+                summary = if (projects.isEmpty()) {
+                    "Még nincs mentett projekt"
+                } else {
+                    "${projects.size} projekt"
                 },
+                onAdd = { showCreateDialog = true },
             )
         }
 
