@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.nikitaenfys.nyugdij.data.bucket.BucketListDao
 import com.nikitaenfys.nyugdij.data.bucket.BucketListEntity
 import com.nikitaenfys.nyugdij.ui.components.MechanicalCard
+import com.nikitaenfys.nyugdij.ui.components.CompactListToolbar
 import com.nikitaenfys.nyugdij.ui.components.MechanicalBadge
 import com.nikitaenfys.nyugdij.ui.components.MechanicalSectionHeader
 import com.nikitaenfys.nyugdij.ui.components.MechanicalPanel
@@ -109,19 +110,13 @@ fun BucketListScreen(dao: BucketListDao) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            MechanicalSectionHeader(
-                title = "Bakancslista",
-                subtitle = if (items.isEmpty()) {
-                    "Expedíciós napló • élmények • célok"
+            CompactListToolbar(
+                summary = if (items.isEmpty()) {
+                    "Még nincs mentett cél"
                 } else {
                     "${items.count { it.completed }} / ${items.size} teljesítve"
                 },
-                icon = Icons.Rounded.Checklist,
-                trailing = {
-                    Button(onClick = { creating = true }) {
-                        Text("+ ÚJ")
-                    }
-                },
+                onAdd = { creating = true },
             )
         }
 
