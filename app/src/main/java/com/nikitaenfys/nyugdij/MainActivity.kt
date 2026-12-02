@@ -3,6 +3,8 @@ package com.nikitaenfys.nyugdij
 import android.app.DatePickerDialog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -17,6 +19,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -94,6 +99,15 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+
         setContent {
             NyugdijTheme {
                 RetirementApp()
@@ -148,40 +162,58 @@ private fun RetirementApp() {
     ) {
         Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            if (settingsOpen) "Beállítások" else selectedTab.label,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        if (!settingsOpen && selectedTab == MainTab.HOME) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shadowElevation = 6.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 18.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "A következő fejezet tervei",
+                                if (settingsOpen) "Beállítások" else selectedTab.label,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                when {
+                                    settingsOpen -> "Alkalmazás és alapértékek"
+                                    selectedTab == MainTab.HOME -> "A következő fejezet tervei"
+                                    selectedTab == MainTab.TOURS -> "Útvonalak és motoros tervek"
+                                    selectedTab == MainTab.PROJECTS -> "Műhely és nyugdíjas projektek"
+                                    else -> "Célok, élmények és álmok"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+
+                        FilledIconButton(
+                            onClick = { settingsOpen = !settingsOpen },
+                        ) {
+                            Icon(
+                                imageVector = if (settingsOpen) Icons.Rounded.Home else Icons.Rounded.Settings,
+                                contentDescription = if (settingsOpen) "Vissza" else "Beállítások",
+                            )
+                        }
                     }
-                },
-                actions = {
-                    FilledIconButton(
-                        onClick = { settingsOpen = !settingsOpen },
-                        modifier = Modifier.padding(end = 12.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (settingsOpen) Icons.Rounded.Home else Icons.Rounded.Settings,
-                            contentDescription = if (settingsOpen) "Vissza" else "Beállítások",
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = MaterialTheme.colorScheme.primary,
-                ),
-            )
+                    BlueprintDivider()
+                }
+            }
         },
         bottomBar = {
             if (!settingsOpen) {
@@ -189,7 +221,9 @@ private fun RetirementApp() {
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                     tonalElevation = 0.dp,
                 ) {
-                    Column {
+                    Column(
+                        modifier = Modifier.navigationBarsPadding(),
+                    ) {
                         BlueprintDivider()
                         Row(
                             modifier = Modifier
