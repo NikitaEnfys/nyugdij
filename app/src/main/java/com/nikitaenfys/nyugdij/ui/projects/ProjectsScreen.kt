@@ -47,6 +47,7 @@ import com.nikitaenfys.nyugdij.data.project.ProjectTaskEntity
 import com.nikitaenfys.nyugdij.data.project.ProjectWithCost
 import com.nikitaenfys.nyugdij.ui.components.MechanicalCard
 import com.nikitaenfys.nyugdij.ui.components.SpecMetric
+import com.nikitaenfys.nyugdij.ui.components.SubpageHeader
 import com.nikitaenfys.nyugdij.ui.components.MechanicalBadge
 import com.nikitaenfys.nyugdij.ui.components.MechanicalSectionHeader
 import com.nikitaenfys.nyugdij.ui.components.MechanicalPanel
@@ -313,9 +314,10 @@ private fun ProjectDetailScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            TextButton(onClick = onBack) {
-                Text("← Vissza a projektekhez")
-            }
+            SubpageHeader(
+                title = currentProject.title,
+                onBack = onBack,
+            )
         }
 
         item {
