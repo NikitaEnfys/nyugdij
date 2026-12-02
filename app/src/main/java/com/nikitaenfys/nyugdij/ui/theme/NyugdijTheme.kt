@@ -11,67 +11,103 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val GraphiteBlack = Color(0xFF10100F)
-val GraphiteSurface = Color(0xFF1B1A18)
-val GraphitePanel = Color(0xFF24211D)
-val Bronze = Color(0xFFD49A45)
-val BronzeBright = Color(0xFFF0B65A)
-val BronzeMuted = Color(0xFFB77C32)
-val WarmIvory = Color(0xFFF3E8D3)
-val WarmGrey = Color(0xFFC9BCA7)
+val GraphiteBlack = Color(0xFF090A0A)
+val GraphiteSurface = Color(0xFF121313)
+val GraphitePanel = Color(0xFF191817)
+val Bronze = Color(0xFFE0A64E)
+val BronzeBright = Color(0xFFF5C36B)
+val BronzeMuted = Color(0xFFC28B3D)
+val WarmIvory = Color(0xFFFFF4E2)
+val WarmGrey = Color(0xFFE1D4C0)
+val HighContrastWhite = Color(0xFFFFFBF4)
 
 private val AppColors = darkColorScheme(
-    primary = Bronze,
-    onPrimary = Color(0xFF22160A),
-    primaryContainer = Color(0xFF4B321A),
-    onPrimaryContainer = Color(0xFFFFDCAC),
-    secondary = BronzeMuted,
-    onSecondary = Color(0xFF24170B),
-    secondaryContainer = Color(0xFF3B2A18),
-    onSecondaryContainer = Color(0xFFF3D2A0),
-    tertiary = BronzeBright,
-    onTertiary = Color(0xFF251708),
-    tertiaryContainer = Color(0xFF49331B),
-    onTertiaryContainer = Color(0xFFFFDDA8),
+    primary = BronzeBright,
+    onPrimary = Color(0xFF1A1106),
+    primaryContainer = Color(0xFF352413),
+    onPrimaryContainer = HighContrastWhite,
+    secondary = Bronze,
+    onSecondary = Color(0xFF171006),
+    secondaryContainer = Color(0xFF2A2015),
+    onSecondaryContainer = HighContrastWhite,
+    tertiary = Color(0xFFFFD58E),
+    onTertiary = Color(0xFF181006),
+    tertiaryContainer = Color(0xFF332713),
+    onTertiaryContainer = HighContrastWhite,
     background = GraphiteBlack,
-    onBackground = WarmIvory,
+    onBackground = HighContrastWhite,
     surface = GraphiteSurface,
-    onSurface = WarmIvory,
+    onSurface = HighContrastWhite,
     surfaceVariant = GraphitePanel,
     onSurfaceVariant = WarmGrey,
-    outline = Color(0xFF8F7757),
-    outlineVariant = Color(0xFF514537),
+    outline = Color(0xFFB99564),
+    outlineVariant = Color(0xFF6D5A41),
     error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
 )
 
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
+private val BaseTypography = Typography()
+
 private val AppTypography = Typography(
-    headlineLarge = Typography().headlineLarge.copy(
+    headlineLarge = BaseTypography.headlineLarge.copy(
         fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.5).sp,
+        fontSize = 34.sp,
+        letterSpacing = (-0.4).sp,
     ),
-    headlineMedium = Typography().headlineMedium.copy(
+    headlineMedium = BaseTypography.headlineMedium.copy(
         fontWeight = FontWeight.Bold,
+        fontSize = 30.sp,
     ),
-    headlineSmall = Typography().headlineSmall.copy(
+    headlineSmall = BaseTypography.headlineSmall.copy(
         fontWeight = FontWeight.Bold,
+        fontSize = 25.sp,
     ),
-    titleLarge = Typography().titleLarge.copy(
-        fontWeight = FontWeight.SemiBold,
+    titleLarge = BaseTypography.titleLarge.copy(
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
     ),
-    titleMedium = Typography().titleMedium.copy(
+    titleMedium = BaseTypography.titleMedium.copy(
         fontWeight = FontWeight.SemiBold,
+        fontSize = 18.sp,
     ),
-    labelLarge = Typography().labelLarge.copy(
+    titleSmall = BaseTypography.titleSmall.copy(
         fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.4.sp,
+        fontSize = 16.sp,
+    ),
+    bodyLarge = BaseTypography.bodyLarge.copy(
+        fontSize = 17.sp,
+        lineHeight = 24.sp,
+    ),
+    bodyMedium = BaseTypography.bodyMedium.copy(
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+    ),
+    bodySmall = BaseTypography.bodySmall.copy(
+        fontSize = 14.sp,
+        lineHeight = 19.sp,
+    ),
+    labelLarge = BaseTypography.labelLarge.copy(
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+        letterSpacing = 0.3.sp,
+    ),
+    labelMedium = BaseTypography.labelMedium.copy(
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+    ),
+    labelSmall = BaseTypography.labelSmall.copy(
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp,
     ),
 )
 
