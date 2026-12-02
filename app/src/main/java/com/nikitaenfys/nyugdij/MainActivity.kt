@@ -77,6 +77,7 @@ import com.nikitaenfys.nyugdij.ui.components.ExpandableCard
 import com.nikitaenfys.nyugdij.ui.components.ThemedBackground
 import com.nikitaenfys.nyugdij.ui.components.BlueprintDivider
 import com.nikitaenfys.nyugdij.ui.components.MechanicalBadge
+import com.nikitaenfys.nyugdij.ui.components.MechanicalBackgroundStyle
 import com.nikitaenfys.nyugdij.ui.components.MechanicalSectionHeader
 import com.nikitaenfys.nyugdij.ui.components.MechanicalPanel
 import com.nikitaenfys.nyugdij.ui.projects.ProjectsScreen
@@ -136,15 +137,14 @@ private fun RetirementApp() {
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
     var settingsOpen by remember { mutableStateOf(false) }
 
-    val backgroundRes = if (!settingsOpen && selectedTab == MainTab.TOURS) {
-        R.drawable.bg_tours_cane_cruiser
+    val backgroundStyle = if (!settingsOpen && selectedTab == MainTab.TOURS) {
+        MechanicalBackgroundStyle.TOURS
     } else {
-        R.drawable.bg_home_cane_cruiser
+        MechanicalBackgroundStyle.GENERAL
     }
 
     ThemedBackground(
-        backgroundRes = backgroundRes,
-        scrimAlpha = if (selectedTab == MainTab.TOURS && !settingsOpen) 0.13f else 0.20f,
+        style = backgroundStyle,
     ) {
         Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
