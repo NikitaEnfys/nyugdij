@@ -7,10 +7,13 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +60,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,8 +70,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -157,6 +163,7 @@ private fun RetirementApp() {
     val scope = rememberCoroutineScope()
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var launchGiftDismissed by remember { mutableStateOf(false) }
 
     val backgroundStyle = if (!settingsOpen && selectedTab == MainTab.TOURS) {
         MechanicalBackgroundStyle.TOURS
@@ -324,6 +331,8 @@ private fun RetirementApp() {
                             activeProjectCount = activeProjectCount,
                             completedBucketCount = completedBucketCount,
                             onOpenSettings = { settingsOpen = true },
+                            showLaunchGift = !launchGiftDismissed,
+                            onLaunchGiftDismissed = { launchGiftDismissed = true },
                         )
 
                         MainTab.TOURS -> ToursScreen(
@@ -350,6 +359,8 @@ private fun HomeScreen(
     activeProjectCount: Int,
     completedBucketCount: Int,
     onOpenSettings: () -> Unit,
+    showLaunchGift: Boolean,
+    onLaunchGiftDismissed: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -369,7 +380,10 @@ private fun HomeScreen(
         }
 
         item {
-            DailyPhotoCard()
+            DailyPhotoCard(
+                showLaunchGift = showLaunchGift,
+                onLaunchGiftDismissed = onLaunchGiftDismissed,
+            )
         }
 
         item {
@@ -556,7 +570,10 @@ private fun CountdownUnit(
 }
 
 @Composable
-private fun DailyPhotoCard() {
+private fun DailyPhotoCard(
+    showLaunchGift: Boolean,
+    onLaunchGiftDismissed: () -> Unit,
+) {
     val context = LocalContext.current
     val photos = remember(context) {
         OfflinePhotoLibrary.photoPaths(context.applicationContext)
@@ -591,16 +608,167 @@ private fun DailyPhotoCard() {
             )
         }
     } else {
-        OfflinePhotoImage(
-            assetPath = photo,
-            targetSizePx = 1400,
-            contentScale = ContentScale.Crop,
-            contentDescription = "A nap családi képe",
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(310.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .clickable { showViewer = true },
+                .height(330.dp)
+                .clip(RoundedCornerShape(20.dp)),
+        ) {
+            OfflinePhotoImage(
+                assetPath = photo,
+                targetSizePx = 1500,
+                contentScale = ContentScale.Crop,
+                contentDescription = "A nap családi képe",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable { showViewer = true },
+            )
+
+            if (showLaunchGift) {
+                LaunchGiftOverlay(
+                    modifier = Modifier.align(Alignment.Center),
+                    onDismissed = onLaunchGiftDismissed,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LaunchGiftOverlay(
+    modifier: Modifier = Modifier,
+    onDismissed: () -> Unit,
+) {
+    var falling by remember { mutableStateOf(false) }
+    val currentOnDismissed by rememberUpdatedState(onDismissed)
+
+    val fallOffset by animateFloatAsState(
+        targetValue = if (falling) 900f else 0f,
+        animationSpec = tween(durationMillis = 720),
+        label = "gift-fall",
+    )
+    val rotation by animateFloatAsState(
+        targetValue = if (falling) 42f else 0f,
+        animationSpec = tween(durationMillis = 720),
+        label = "gift-rotation",
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (falling) 0f else 1f,
+        animationSpec = tween(durationMillis = 650),
+        label = "gift-alpha",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (falling) 0.82f else 1f,
+        animationSpec = tween(durationMillis = 720),
+        label = "gift-scale",
+    )
+
+    LaunchedEffect(falling) {
+        if (falling) {
+            delay(740L)
+            currentOnDismissed()
+        }
+    }
+
+    Surface(
+        modifier = modifier
+            .size(104.dp)
+            .graphicsLayer {
+                translationY = fallOffset
+                rotationZ = rotation
+                alpha = alpha
+                scaleX = scale
+                scaleY = scale
+            }
+            .clickable(enabled = !falling) {
+                falling = true
+            },
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+        contentColor = MaterialTheme.colorScheme.primary,
+        shadowElevation = 12.dp,
+    ) {
+        GiftPackageGraphic(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+        )
+    }
+}
+
+@Composable
+private fun GiftPackageGraphic(
+    modifier: Modifier = Modifier,
+) {
+    val bronze = MaterialTheme.colorScheme.primary
+    val bronzeBright = MaterialTheme.colorScheme.tertiary
+    val dark = MaterialTheme.colorScheme.background
+    val ivory = MaterialTheme.colorScheme.onSurface
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val boxTop = h * 0.34f
+        val boxBottom = h * 0.88f
+        val left = w * 0.13f
+        val right = w * 0.87f
+        val ribbonW = w * 0.16f
+
+        drawRoundRect(
+            color = bronze.copy(alpha = 0.18f),
+            topLeft = androidx.compose.ui.geometry.Offset(left, boxTop),
+            size = androidx.compose.ui.geometry.Size(right - left, boxBottom - boxTop),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f, 10f),
+        )
+        drawRoundRect(
+            color = bronze,
+            topLeft = androidx.compose.ui.geometry.Offset(left, boxTop),
+            size = androidx.compose.ui.geometry.Size(right - left, boxBottom - boxTop),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f, 10f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.2f),
+        )
+
+        drawRect(
+            color = bronzeBright,
+            topLeft = androidx.compose.ui.geometry.Offset(w / 2f - ribbonW / 2f, boxTop),
+            size = androidx.compose.ui.geometry.Size(ribbonW, boxBottom - boxTop),
+        )
+        drawRect(
+            color = bronzeBright,
+            topLeft = androidx.compose.ui.geometry.Offset(left, h * 0.49f),
+            size = androidx.compose.ui.geometry.Size(right - left, h * 0.12f),
+        )
+
+        drawLine(
+            color = ivory.copy(alpha = 0.8f),
+            start = androidx.compose.ui.geometry.Offset(left + 7f, boxTop + 8f),
+            end = androidx.compose.ui.geometry.Offset(right - 7f, boxTop + 8f),
+            strokeWidth = 1.5f,
+        )
+
+        val bowCenter = androidx.compose.ui.geometry.Offset(w / 2f, h * 0.29f)
+        drawOval(
+            color = bronze,
+            topLeft = androidx.compose.ui.geometry.Offset(w * 0.24f, h * 0.08f),
+            size = androidx.compose.ui.geometry.Size(w * 0.28f, h * 0.28f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f),
+        )
+        drawOval(
+            color = bronze,
+            topLeft = androidx.compose.ui.geometry.Offset(w * 0.48f, h * 0.08f),
+            size = androidx.compose.ui.geometry.Size(w * 0.28f, h * 0.28f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f),
+        )
+        drawCircle(
+            color = bronzeBright,
+            radius = w * 0.07f,
+            center = bowCenter,
+        )
+        drawLine(
+            color = dark.copy(alpha = 0.55f),
+            start = androidx.compose.ui.geometry.Offset(w / 2f, boxTop),
+            end = androidx.compose.ui.geometry.Offset(w / 2f, boxBottom),
+            strokeWidth = 2f,
         )
     }
 }
