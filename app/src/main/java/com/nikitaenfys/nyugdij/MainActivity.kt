@@ -130,13 +130,14 @@ class MainActivity : ComponentActivity() {
 
 private enum class MainTab(
     val label: String,
+    val navLabel: String,
     val icon: ImageVector,
 ) {
-    HOME("Kezdőlap", Icons.Rounded.Home),
-    TOURS("Túrák", Icons.Rounded.TwoWheeler),
-    PROJECTS("Projektek", Icons.Rounded.Construction),
-    PHOTOS("Képek", Icons.Rounded.PhotoLibrary),
-    BUCKET_LIST("Bakancslista", Icons.Rounded.Checklist),
+    HOME("Kezdőlap", "Kezdőlap", Icons.Rounded.Home),
+    TOURS("Túrák", "Túrák", Icons.Rounded.TwoWheeler),
+    PROJECTS("Projektek", "Projektek", Icons.Rounded.Construction),
+    PHOTOS("Képek", "Képek", Icons.Rounded.PhotoLibrary),
+    BUCKET_LIST("Bakancslista", "Lista", Icons.Rounded.Checklist),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -178,55 +179,21 @@ private fun RetirementApp() {
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                shadowElevation = 6.dp,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding(),
+                FilledIconButton(
+                    onClick = { settingsOpen = !settingsOpen },
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 18.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                if (settingsOpen) "Beállítások" else selectedTab.label,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                when {
-                                    settingsOpen -> "Alkalmazás és alapértékek"
-                                    selectedTab == MainTab.HOME -> "A következő fejezet tervei"
-                                    selectedTab == MainTab.TOURS -> "Útvonalak és motoros tervek"
-                                    selectedTab == MainTab.PROJECTS -> "Műhely és nyugdíjas projektek"
-                                    selectedTab == MainTab.PHOTOS -> "Családi emlékek"
-                                    else -> "Célok, élmények és álmok"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-
-                        FilledIconButton(
-                            onClick = { settingsOpen = !settingsOpen },
-                        ) {
-                            Icon(
-                                imageVector = if (settingsOpen) Icons.Rounded.Home else Icons.Rounded.Settings,
-                                contentDescription = if (settingsOpen) "Vissza" else "Beállítások",
-                            )
-                        }
-                    }
-                    BlueprintDivider()
+                    Icon(
+                        imageVector = if (settingsOpen) Icons.Rounded.Home else Icons.Rounded.Settings,
+                        contentDescription = if (settingsOpen) "Vissza" else "Beállítások",
+                    )
                 }
             }
         },
@@ -266,13 +233,14 @@ private fun RetirementApp() {
                                     )
                                     Spacer(Modifier.height(3.dp))
                                     Text(
-                                        tab.label.uppercase(),
+                                        tab.navLabel.uppercase(),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (selected) {
                                             MaterialTheme.colorScheme.primary
                                         } else {
                                             MaterialTheme.colorScheme.onSurfaceVariant
                                         },
+                                        maxLines = 1,
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Box(
@@ -502,8 +470,6 @@ private fun RetirementCountdownCard(
                 .padding(horizontal = 6.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            MechanicalBadge("RETIREMENT TIMER")
-            Spacer(Modifier.height(10.dp))
             Text(
                 "MÁR CSAK",
                 style = MaterialTheme.typography.labelLarge,
@@ -626,7 +592,7 @@ private fun DailyPhotoCard(
 
             if (showLaunchGift) {
                 LaunchGiftOverlay(
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier.fillMaxSize(),
                     onDismissed = onLaunchGiftDismissed,
                 )
             }
@@ -643,24 +609,24 @@ private fun LaunchGiftOverlay(
     val currentOnDismissed by rememberUpdatedState(onDismissed)
 
     val fallOffset by animateFloatAsState(
-        targetValue = if (falling) 900f else 0f,
+        targetValue = if (falling) 1000f else 0f,
         animationSpec = tween(durationMillis = 720),
         label = "gift-fall",
     )
     val rotation by animateFloatAsState(
-        targetValue = if (falling) 42f else 0f,
+        targetValue = if (falling) 46f else 0f,
         animationSpec = tween(durationMillis = 720),
         label = "gift-rotation",
     )
     val giftAlpha by animateFloatAsState(
         targetValue = if (falling) 0f else 1f,
-        animationSpec = tween(durationMillis = 650),
+        animationSpec = tween(durationMillis = 620),
         label = "gift-alpha",
     )
-    val giftScale by animateFloatAsState(
-        targetValue = if (falling) 0.82f else 1f,
-        animationSpec = tween(durationMillis = 720),
-        label = "gift-scale",
+    val overlayAlpha by animateFloatAsState(
+        targetValue = if (falling) 0f else 0.98f,
+        animationSpec = tween(durationMillis = 560),
+        label = "gift-overlay-alpha",
     )
 
     LaunchedEffect(falling) {
@@ -672,27 +638,24 @@ private fun LaunchGiftOverlay(
 
     Surface(
         modifier = modifier
-            .size(104.dp)
-            .graphicsLayer {
-                translationY = fallOffset
-                rotationZ = rotation
-                alpha = giftAlpha
-                scaleX = giftScale
-                scaleY = giftScale
-            }
-            .clickable(enabled = !falling) {
-                falling = true
-            },
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+            .clickable(enabled = !falling) { falling = true },
+        color = MaterialTheme.colorScheme.background.copy(alpha = overlayAlpha),
         contentColor = MaterialTheme.colorScheme.primary,
-        shadowElevation = 12.dp,
     ) {
-        GiftPackageGraphic(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(14.dp),
-        )
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            GiftPackageGraphic(
+                modifier = Modifier
+                    .size(190.dp)
+                    .graphicsLayer {
+                        translationY = fallOffset
+                        rotationZ = rotation
+                        alpha = giftAlpha
+                    },
+            )
+        }
     }
 }
 
