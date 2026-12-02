@@ -140,11 +140,9 @@ private fun localizeMapLabelsToHungarian(
     layers: List<org.maplibre.android.style.layers.Layer>,
 ) {
     val localizedName = Expression.coalesce(
-        arrayOf(
-            Expression.get("name:hu"),
-            Expression.get("name"),
-            Expression.get("name:latin"),
-        ),
+        Expression.get("name:hu"),
+        Expression.get("name"),
+        Expression.get("name:latin"),
     )
 
     val nameLayerHints = listOf(
