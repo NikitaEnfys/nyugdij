@@ -23,6 +23,9 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
 
 data class TourMapMarker(
     val label: String,
@@ -67,7 +70,8 @@ fun TourMapView(
 
     LaunchedEffect(route, markers) {
         mapView.getMapAsync { map ->
-            map.setStyle("https://tiles.openfreemap.org/styles/liberty") {
+            map.setStyle("https://tiles.openfreemap.org/styles/liberty") { style ->
+                localizeMapLabelsToHungarian(style.layers)
                 map.removeAnnotations()
 
                 markers.forEach { marker ->
@@ -86,7 +90,8 @@ fun TourMapView(
                     map.addPolyline(
                         PolylineOptions()
                             .addAll(routePoints)
-                            .width(6f),
+                            .color(android.graphics.Color.rgb(224, 166, 78))
+                            .width(7f),
                     )
                 }
 
@@ -128,4 +133,42 @@ fun TourMapView(
             )
         }
     }
+}
+
+
+private fun localizeMapLabelsToHungarian(
+    layers: List<org.maplibre.android.style.layers.Layer>,
+) {
+    val localizedName = Expression.coalesce(
+        arrayOf(
+            Expression.get("name:hu"),
+            Expression.get("name"),
+            Expression.get("name:latin"),
+        ),
+    )
+
+    val nameLayerHints = listOf(
+        "place",
+        "settlement",
+        "country",
+        "state",
+        "poi",
+        "airport",
+        "water",
+        "mountain",
+        "park",
+    )
+
+    layers
+        .filterIsInstance<SymbolLayer>()
+        .filter { layer ->
+            nameLayerHints.any { hint ->
+                layer.id.contains(hint, ignoreCase = true)
+            }
+        }
+        .forEach { layer ->
+            runCatching {
+                layer.setProperties(PropertyFactory.textField(localizedName))
+            }
+        }
 }
