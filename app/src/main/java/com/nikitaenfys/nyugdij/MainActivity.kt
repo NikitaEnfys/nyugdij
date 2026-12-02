@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Construction
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.AlertDialog
@@ -68,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -86,6 +88,9 @@ import com.nikitaenfys.nyugdij.ui.components.MechanicalBackgroundStyle
 import com.nikitaenfys.nyugdij.ui.components.MechanicalSectionHeader
 import com.nikitaenfys.nyugdij.ui.components.MechanicalPanel
 import com.nikitaenfys.nyugdij.ui.projects.ProjectsScreen
+import com.nikitaenfys.nyugdij.ui.photos.OfflinePhotoImage
+import com.nikitaenfys.nyugdij.ui.photos.OfflinePhotoLibrary
+import com.nikitaenfys.nyugdij.ui.photos.PhotosScreen
 import com.nikitaenfys.nyugdij.ui.theme.NyugdijTheme
 import com.nikitaenfys.nyugdij.ui.tours.ToursScreen
 import kotlinx.coroutines.delay
@@ -123,6 +128,7 @@ private enum class MainTab(
     HOME("Kezdőlap", Icons.Rounded.Home),
     TOURS("Túrák", Icons.Rounded.TwoWheeler),
     PROJECTS("Projektek", Icons.Rounded.Construction),
+    PHOTOS("Képek", Icons.Rounded.PhotoLibrary),
     BUCKET_LIST("Bakancslista", Icons.Rounded.Checklist),
 }
 
@@ -195,6 +201,7 @@ private fun RetirementApp() {
                                     selectedTab == MainTab.HOME -> "A következő fejezet tervei"
                                     selectedTab == MainTab.TOURS -> "Útvonalak és motoros tervek"
                                     selectedTab == MainTab.PROJECTS -> "Műhely és nyugdíjas projektek"
+                                    selectedTab == MainTab.PHOTOS -> "Családi emlékek"
                                     else -> "Célok, élmények és álmok"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
@@ -316,6 +323,7 @@ private fun RetirementApp() {
                             activeProjectCount = activeProjectCount,
                             completedBucketCount = completedBucketCount,
                             onOpenSettings = { settingsOpen = true },
+                            onOpenGallery = { selectedTab = MainTab.PHOTOS },
                         )
 
                         MainTab.TOURS -> ToursScreen(
@@ -325,6 +333,7 @@ private fun RetirementApp() {
                         )
 
                         MainTab.PROJECTS -> ProjectsScreen(database.projectDao())
+                        MainTab.PHOTOS -> PhotosScreen()
                         MainTab.BUCKET_LIST -> BucketListScreen(database.bucketListDao())
                     }
                 }
@@ -341,6 +350,7 @@ private fun HomeScreen(
     activeProjectCount: Int,
     completedBucketCount: Int,
     onOpenSettings: () -> Unit,
+    onOpenGallery: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -360,7 +370,7 @@ private fun HomeScreen(
         }
 
         item {
-            DailyPhotoCard()
+            DailyPhotoCard(onOpenGallery = onOpenGallery)
         }
 
         item {
@@ -547,40 +557,79 @@ private fun CountdownUnit(
 }
 
 @Composable
-private fun DailyPhotoCard() {
+private fun DailyPhotoCard(
+    onOpenGallery: () -> Unit,
+) {
+    val context = LocalContext.current
+    val photos = remember(context) {
+        OfflinePhotoLibrary.photoPaths(context.applicationContext)
+    }
+    val todayPhoto = remember(photos, LocalDate.now()) {
+        OfflinePhotoLibrary.dailyPhotoPath(photos)
+    }
+
     ExpandableCard(
         title = "A nap képe",
         icon = Icons.Rounded.PhotoCamera,
         initiallyExpanded = true,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.58f)),
-            contentAlignment = Alignment.Center,
+        val photo = todayPhoto
+        if (photo == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.58f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Rounded.PhotoCamera,
+                        contentDescription = null,
+                        modifier = Modifier.size(52.dp),
+                        tint = MaterialTheme.colorScheme.tertiary,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "A végleges fotócsomag itt jelenik meg",
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        } else {
+            OfflinePhotoImage(
+                assetPath = photo,
+                targetSizePx = 1100,
+                contentScale = ContentScale.Crop,
+                contentDescription = "A nap családi képe",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp)
+                    .clip(RoundedCornerShape(18.dp)),
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Rounded.PhotoCamera,
-                    contentDescription = null,
-                    modifier = Modifier.size(52.dp),
-                    tint = MaterialTheme.colorScheme.tertiary,
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Ide kerül a mai válogatott kép",
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                )
+            Text(
+                if (photos.isEmpty()) {
+                    "A fotók a végleges APK-ba lesznek beépítve."
+                } else {
+                    "${photos.size} offline kép • minden nap másik"
+                },
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(onClick = onOpenGallery) {
+                Text("Galéria")
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "Minden nap egy másik, általad kiválasztott fotó fogadja majd.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
