@@ -739,17 +739,32 @@ private fun LaunchGiftOverlay(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            GiftPackageGraphic(
-                modifier = Modifier
-                    .size(190.dp)
-                    .graphicsLayer {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                GiftPackageGraphic(
+                    modifier = Modifier
+                        .size(190.dp)
+                        .graphicsLayer {
+                            translationY = fallOffset
+                            rotationZ = rotation
+                            alpha = giftAlpha
+                            scaleX = giftPulse
+                            scaleY = giftPulse
+                        },
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Minden nap új kép",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.graphicsLayer {
                         translationY = fallOffset
-                        rotationZ = rotation
                         alpha = giftAlpha
-                        scaleX = giftPulse
-                        scaleY = giftPulse
                     },
-            )
+                )
+            }
         }
     }
 }
