@@ -3,10 +3,10 @@ package com.nikitaenfys.nyugdij.ui.components
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,26 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-private val CutCornerShape = GenericShape { size, _ ->
-    val cut = 18f
-    moveTo(cut, 0f)
-    lineTo(size.width - cut, 0f)
-    lineTo(size.width, cut)
-    lineTo(size.width, size.height - cut)
-    lineTo(size.width - cut, size.height)
-    lineTo(cut, size.height)
-    lineTo(0f, size.height - cut)
-    lineTo(0f, cut)
-    close()
-}
+private val ModernPanelShape = RoundedCornerShape(22.dp)
 
 @Composable
 fun MechanicalPanel(
@@ -54,44 +44,46 @@ fun MechanicalPanel(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val body: @Composable () -> Unit = {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = CutCornerShape,
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                content = content,
-            )
-        }
+    val clickableModifier = if (onClick != null) {
+        Modifier.clickable(onClick = onClick)
+    } else {
+        Modifier
     }
 
     Box(
         modifier = modifier
             .animateContentSize()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(clickableModifier)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
+                    ),
+                ),
+                shape = ModernPanelShape,
+            )
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
+                shape = ModernPanelShape,
+            ),
     ) {
-        body()
-        MechanicalCornerOverlay()
-    }
-}
+        Column(
+            modifier = Modifier.padding(18.dp),
+            content = content,
+        )
 
-@Composable
-private fun BoxScope.MechanicalCornerOverlay() {
-    val line = MaterialTheme.colorScheme.primary.copy(alpha = 0.90f)
-    Canvas(modifier = Modifier.matchParentSize()) {
-        val s = 18.dp.toPx()
-        val w = 1.2.dp.toPx()
-        drawLine(line, Offset(s, 0f), Offset(size.width - s, 0f), w, StrokeCap.Square)
-        drawLine(line, Offset(size.width, s), Offset(size.width, size.height - s), w, StrokeCap.Square)
-        drawLine(line, Offset(size.width - s, size.height), Offset(s, size.height), w, StrokeCap.Square)
-        drawLine(line, Offset(0f, size.height - s), Offset(0f, s), w, StrokeCap.Square)
-        drawLine(line, Offset(0f, s), Offset(s, 0f), w, StrokeCap.Square)
-        drawLine(line, Offset(size.width - s, 0f), Offset(size.width, s), w, StrokeCap.Square)
-        drawLine(line, Offset(size.width, size.height - s), Offset(size.width - s, size.height), w, StrokeCap.Square)
-        drawLine(line, Offset(s, size.height), Offset(0f, size.height - s), w, StrokeCap.Square)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 18.dp)
+                .size(width = 48.dp, height = 3.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp),
+                ),
+        )
     }
 }
 
@@ -103,56 +95,48 @@ fun MechanicalSectionHeader(
     trailing: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = CutCornerShape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 4.dp,
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+        if (icon != null) {
+            Surface(
+                modifier = Modifier.size(42.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                contentColor = MaterialTheme.colorScheme.primary,
             ) {
-                if (icon != null) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        shape = CutCornerShape,
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(10.dp),
-                        )
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        title.uppercase(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(21.dp),
                     )
-                    if (!subtitle.isNullOrBlank()) {
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
-                trailing?.invoke()
             }
-            Spacer(Modifier.height(8.dp))
-            BlueprintDivider()
         }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        trailing?.invoke()
     }
 }
 
@@ -160,25 +144,28 @@ fun MechanicalSectionHeader(
 fun BlueprintDivider(
     modifier: Modifier = Modifier,
 ) {
-    val line = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+    val line = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.66f)
+    val accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(12.dp),
+            .height(10.dp),
     ) {
         val y = size.height / 2f
-        drawLine(line, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-        val step = 18.dp.toPx()
-        var x = 0f
-        while (x <= size.width) {
-            drawLine(
-                line,
-                Offset(x, y - 3.dp.toPx()),
-                Offset(x, y + 3.dp.toPx()),
-                1.dp.toPx(),
-            )
-            x += step
-        }
+        drawLine(
+            color = line,
+            start = Offset(0f, y),
+            end = Offset(size.width, y),
+            strokeWidth = 1.dp.toPx(),
+        )
+        drawLine(
+            color = accent,
+            start = Offset(0f, y),
+            end = Offset(size.width * 0.18f, y),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
     }
 }
 
@@ -187,23 +174,29 @@ fun CompactListToolbar(
     summary: String,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
-    addLabel: String = "+ ÚJ",
+    addLabel: String = "Új",
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 2.dp, vertical = 2.dp),
+            .padding(horizontal = 2.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             text = summary,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
         )
-        Button(onClick = onAdd) {
+        FilledTonalButton(onClick = onAdd) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.size(5.dp))
             Text(addLabel)
         }
     }
@@ -216,9 +209,9 @@ fun MechanicalBadge(
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = CutCornerShape,
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
+        contentColor = MaterialTheme.colorScheme.primary,
+        shape = RoundedCornerShape(999.dp),
     ) {
         Text(
             text = text.uppercase(),
@@ -242,16 +235,25 @@ fun SpecMetric(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
+            Surface(
+                modifier = Modifier.size(32.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                contentColor = MaterialTheme.colorScheme.primary,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
+            }
         }
+
         Text(
-            label.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
+            label,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
@@ -259,7 +261,7 @@ fun SpecMetric(
             value,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
@@ -273,16 +275,17 @@ fun RouteStrip(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            RouteNode()
+            RouteNode(active = false)
             Text(
                 origin.ifBlank { "Indulás nincs megadva" },
                 modifier = Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge,
             )
         }
-        val routeColor = MaterialTheme.colorScheme.primary
+
         Box(
             modifier = Modifier
                 .padding(start = 5.dp)
@@ -290,45 +293,50 @@ fun RouteStrip(
         ) {
             Canvas(modifier = Modifier.size(12.dp, 18.dp)) {
                 drawLine(
-                    color = routeColor,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
                     start = Offset(size.width / 2f, 0f),
                     end = Offset(size.width / 2f, size.height),
-                    strokeWidth = 1.2.dp.toPx(),
+                    strokeWidth = 1.5.dp.toPx(),
+                    cap = StrokeCap.Round,
                 )
             }
         }
+
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            RouteNode()
+            RouteNode(active = true)
             Text(
                 destination.ifBlank { "Cél nincs megadva" },
                 modifier = Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
             )
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
 @Composable
-private fun RouteNode() {
+private fun RouteNode(active: Boolean) {
     val routeColor = MaterialTheme.colorScheme.primary
     Canvas(modifier = Modifier.size(12.dp)) {
         drawCircle(
-            color = routeColor,
+            color = routeColor.copy(alpha = if (active) 1f else 0.62f),
             radius = size.minDimension / 2f,
             style = Stroke(width = 1.5.dp.toPx()),
         )
-        drawCircle(
-            color = routeColor,
-            radius = size.minDimension / 5f,
-        )
+        if (active) {
+            drawCircle(
+                color = routeColor,
+                radius = size.minDimension / 4f,
+            )
+        }
     }
 }
-
