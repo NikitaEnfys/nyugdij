@@ -424,39 +424,92 @@ private fun IntroRadialReveal(
 
 @Composable
 private fun IntroTechnicalBackdrop() {
-    val bronze = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
-    val faint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.05f)
+    val brass = MaterialTheme.colorScheme.primary
+    val verdigris = MaterialTheme.colorScheme.secondary
+    val copper = MaterialTheme.colorScheme.tertiary
+    val faint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.045f)
 
     Canvas(modifier = Modifier.fillMaxSize()) {
-        val step = 34.dp.toPx()
+        val w = size.width
+        val h = size.height
+        val fine = 1.dp.toPx()
+
+        val grid = 46.dp.toPx()
         var y = 0f
-        while (y < size.height) {
+        while (y < h) {
             drawLine(
                 color = faint,
                 start = Offset(0f, y),
-                end = Offset(size.width, y),
-                strokeWidth = 1f,
+                end = Offset(w, y),
+                strokeWidth = fine,
             )
-            y += step
+            y += grid
         }
 
+        val center = Offset(w * 0.78f, h * 0.18f)
+        val radius = size.minDimension * 0.19f
+
         drawCircle(
-            color = bronze,
-            radius = size.minDimension * 0.34f,
-            center = Offset(size.width * 0.82f, size.height * 0.18f),
-            style = Stroke(width = 1.5.dp.toPx()),
+            color = brass.copy(alpha = 0.14f),
+            radius = radius,
+            center = center,
+            style = Stroke(width = 1.2.dp.toPx()),
         )
         drawCircle(
-            color = bronze,
-            radius = size.minDimension * 0.18f,
-            center = Offset(size.width * 0.82f, size.height * 0.18f),
-            style = Stroke(width = 1.dp.toPx()),
+            color = verdigris.copy(alpha = 0.12f),
+            radius = radius * 0.67f,
+            center = center,
+            style = Stroke(width = fine),
         )
+
+        repeat(12) { i ->
+            val angle = Math.toRadians(i * 30.0)
+            val inner = radius * 0.78f
+            val outer = radius * 0.94f
+            drawLine(
+                color = if (i % 3 == 0) {
+                    brass.copy(alpha = 0.22f)
+                } else {
+                    verdigris.copy(alpha = 0.12f)
+                },
+                start = Offset(
+                    center.x + kotlin.math.cos(angle).toFloat() * inner,
+                    center.y + kotlin.math.sin(angle).toFloat() * inner,
+                ),
+                end = Offset(
+                    center.x + kotlin.math.cos(angle).toFloat() * outer,
+                    center.y + kotlin.math.sin(angle).toFloat() * outer,
+                ),
+                strokeWidth = fine,
+            )
+        }
+
+        drawArc(
+            color = copper.copy(alpha = 0.11f),
+            startAngle = 205f,
+            sweepAngle = 112f,
+            useCenter = false,
+            topLeft = Offset(w * -0.08f, h * 0.63f),
+            size = androidx.compose.ui.geometry.Size(w * 0.78f, w * 0.78f),
+            style = Stroke(width = 1.4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round),
+        )
+
         drawLine(
-            color = bronze,
-            start = Offset(size.width * 0.08f, size.height * 0.82f),
-            end = Offset(size.width * 0.92f, size.height * 0.68f),
-            strokeWidth = 1.dp.toPx(),
+            color = verdigris.copy(alpha = 0.12f),
+            start = Offset(w * 0.15f, h * 0.86f),
+            end = Offset(w * 0.86f, h * 0.72f),
+            strokeWidth = fine,
+        )
+
+        drawCircle(
+            color = brass.copy(alpha = 0.24f),
+            radius = 3.dp.toPx(),
+            center = Offset(w * 0.31f, h * 0.825f),
+        )
+        drawCircle(
+            color = copper.copy(alpha = 0.22f),
+            radius = 3.dp.toPx(),
+            center = Offset(w * 0.69f, h * 0.752f),
         )
     }
 }
