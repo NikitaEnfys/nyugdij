@@ -1,11 +1,15 @@
 package com.nikitaenfys.nyugdij.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.Icon
@@ -36,16 +40,23 @@ fun SubpageHeader(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Surface(
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = MaterialTheme.shapes.medium,
-                shadowElevation = 4.dp,
+                modifier = Modifier.size(44.dp),
+                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
+                contentColor = MaterialTheme.colorScheme.secondary,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.34f),
+                ),
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.Rounded.ArrowBack,
-                        contentDescription = "Vissza",
-                    )
+                Box(contentAlignment = Alignment.Center) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.Rounded.ArrowBack,
+                            contentDescription = "Vissza",
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
 
@@ -54,7 +65,7 @@ fun SubpageHeader(
                     text = title,
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Spacer(Modifier.height(3.dp))
@@ -70,7 +81,7 @@ fun SubpageHeader(
             actions?.invoke()
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         BlueprintDivider()
     }
 }
