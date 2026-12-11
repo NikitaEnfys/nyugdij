@@ -52,6 +52,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -224,7 +225,7 @@ private fun RetirementApp() {
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilledIconButton(
+                FilledTonalIconButton(
                     onClick = { settingsOpen = !settingsOpen },
                 ) {
                     Icon(
@@ -236,59 +237,60 @@ private fun RetirementApp() {
         },
         bottomBar = {
             if (!settingsOpen) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                    tonalElevation = 0.dp,
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.navigationBarsPadding(),
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(26.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        shadowElevation = 12.dp,
                     ) {
-                        BlueprintDivider()
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
+                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             MainTab.entries.forEach { tab ->
                                 val selected = selectedTab == tab
-                                Column(
+
+                                Surface(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clickable { selectedTab = tab }
-                                        .padding(vertical = 6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                        .clickable { selectedTab = tab },
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                    } else {
+                                        androidx.compose.ui.graphics.Color.Transparent
+                                    },
+                                    contentColor = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                 ) {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = tab.label,
-                                        tint = if (selected) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                    )
-                                    Spacer(Modifier.height(3.dp))
-                                    Text(
-                                        tab.navLabel.uppercase(),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (selected) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                        maxLines = 1,
-                                    )
-                                    Spacer(Modifier.height(4.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .height(2.dp)
-                                            .fillMaxWidth(0.45f)
-                                            .background(
-                                                if (selected) MaterialTheme.colorScheme.primary
-                                                else androidx.compose.ui.graphics.Color.Transparent,
-                                            ),
-                                    )
+                                    Column(
+                                        modifier = Modifier.padding(vertical = 7.dp, horizontal = 2.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        Icon(
+                                            imageVector = tab.icon,
+                                            contentDescription = tab.label,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                        Spacer(Modifier.height(3.dp))
+                                        Text(
+                                            tab.navLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                        )
+                                    }
                                 }
                             }
                         }
