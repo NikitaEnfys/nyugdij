@@ -68,7 +68,11 @@ object InitialContentSeeder {
                 taskType = "Feladat",
                 orderIndex = 6,
             ),
-        ).forEach(database.projectDao()::insertTask)
+        ).also { tasks ->
+            for (task in tasks) {
+                database.projectDao().insertTask(task)
+            }
+        }
 
         database.tourDao().insertTour(
             TourEntity(
