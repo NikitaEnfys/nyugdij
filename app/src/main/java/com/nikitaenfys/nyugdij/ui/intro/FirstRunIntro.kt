@@ -40,10 +40,12 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -179,188 +181,192 @@ fun FirstRunIntro(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .graphicsLayer {
-                alpha = introAlpha
-                scaleX = introScale
-                scaleY = introScale
-            },
+    CompositionLocalProvider(
+        LocalContentColor provides MaterialTheme.colorScheme.onBackground,
     ) {
-        IntroRadialReveal(
-            progress = revealProgress.value,
-            stepIndex = stepIndex,
-        )
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 26.dp, vertical = 22.dp),
-        ) {
-            IntroTechnicalBackdrop()
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                introSteps.indices.forEach { index ->
-                    Surface(
-                        modifier = Modifier.size(if (index == stepIndex) 9.dp else 7.dp),
-                        shape = CircleShape,
-                        color = if (index == stepIndex) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
-                        },
-                    ) {}
-                }
-            }
-
-            AnimatedContent(
-                targetState = step,
-                modifier = Modifier.align(Alignment.Center),
-                transitionSpec = {
-                    fadeIn(tween(420)) togetherWith fadeOut(tween(260))
+                .background(MaterialTheme.colorScheme.background)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .graphicsLayer {
+                    alpha = introAlpha
+                    scaleX = introScale
+                    scaleY = introScale
                 },
-                label = "intro-step",
-            ) { current ->
+        ) {
+            IntroRadialReveal(
+                progress = revealProgress.value,
+                stepIndex = stepIndex,
+            )
+    
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 26.dp, vertical = 22.dp),
+            ) {
+                IntroTechnicalBackdrop()
+    
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    introSteps.indices.forEach { index ->
+                        Surface(
+                            modifier = Modifier.size(if (index == stepIndex) 9.dp else 7.dp),
+                            shape = CircleShape,
+                            color = if (index == stepIndex) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+                            },
+                        ) {}
+                    }
+                }
+    
+                AnimatedContent(
+                    targetState = step,
+                    modifier = Modifier.align(Alignment.Center),
+                    transitionSpec = {
+                        fadeIn(tween(420)) togetherWith fadeOut(tween(260))
+                    },
+                    label = "intro-step",
+                ) { current ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Surface(
+                            modifier = Modifier.size((116 * pulse).dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                            contentColor = MaterialTheme.colorScheme.primary,
+                            shadowElevation = 12.dp,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = current.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(58.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+    
+                        Spacer(Modifier.height(34.dp))
+    
+                        Text(
+                            current.eyebrow,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.8.sp,
+                        )
+    
+                        Spacer(Modifier.height(10.dp))
+    
+                        Text(
+                            current.title,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        )
+    
+                        Spacer(Modifier.height(14.dp))
+    
+                        Text(
+                            current.body,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+    
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 14.dp)
+                        .pointerInput(stepIndex, leaving) {
+                            detectTapGestures(
+                                onTap = {
+                                    if (step.holdMillis == null) {
+                                        playQuickRevealAndAdvance()
+                                    }
+                                },
+                                onPress = {
+                                    val holdMillis = step.holdMillis ?: return@detectTapGestures
+                                    if (interactionLocked || leaving) return@detectTapGestures
+    
+                                    interactionLocked = true
+                                    revealProgress.snapTo(0f)
+                                    vibrator.startIntroBuzz()
+    
+                                    val animationJob = scope.launch {
+                                        revealProgress.animateTo(
+                                            targetValue = 1f,
+                                            animationSpec = tween(
+                                                durationMillis = holdMillis.toInt(),
+                                                easing = LinearEasing,
+                                            ),
+                                        )
+                                    }
+    
+                                    val releasedBeforeTimeout = withTimeoutOrNull(holdMillis) {
+                                        tryAwaitRelease()
+                                    } != null
+    
+                                    vibrator.cancel()
+                                    animationJob.cancel()
+    
+                                    if (releasedBeforeTimeout) {
+                                        revealProgress.animateTo(
+                                            targetValue = 0f,
+                                            animationSpec = tween(180),
+                                        )
+                                        interactionLocked = false
+                                    } else {
+                                        revealProgress.snapTo(1f)
+                                        completeCurrentStep()
+                                        revealProgress.snapTo(0f)
+                                        interactionLocked = false
+                                    }
+                                },
+                            )
+                        },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Surface(
-                        modifier = Modifier.size((116 * pulse).dp),
+                        modifier = Modifier.size((58 * pulse).dp),
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                        contentColor = MaterialTheme.colorScheme.primary,
-                        shadowElevation = 12.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        shadowElevation = 10.dp,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = current.icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(58.dp),
-                                tint = MaterialTheme.colorScheme.primary,
+                            Text(
+                                if (step.holdMillis != null) "●" else "→",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
                             )
                         }
                     }
-
-                    Spacer(Modifier.height(34.dp))
-
+                    Spacer(Modifier.height(9.dp))
                     Text(
-                        current.eyebrow,
+                        when {
+                            stepIndex == introSteps.lastIndex -> "Tartsd nyomva"
+                            step.holdMillis != null -> "Tartsd nyomva"
+                            else -> "Érints ide"
+                        },
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.8.sp,
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-
-                    Text(
-                        current.title,
-                        style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                    )
-
-                    Spacer(Modifier.height(14.dp))
-
-                    Text(
-                        current.body,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
-            }
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 14.dp)
-                    .pointerInput(stepIndex, leaving) {
-                        detectTapGestures(
-                            onTap = {
-                                if (step.holdMillis == null) {
-                                    playQuickRevealAndAdvance()
-                                }
-                            },
-                            onPress = {
-                                val holdMillis = step.holdMillis ?: return@detectTapGestures
-                                if (interactionLocked || leaving) return@detectTapGestures
-
-                                interactionLocked = true
-                                revealProgress.snapTo(0f)
-                                vibrator.startIntroBuzz()
-
-                                val animationJob = scope.launch {
-                                    revealProgress.animateTo(
-                                        targetValue = 1f,
-                                        animationSpec = tween(
-                                            durationMillis = holdMillis.toInt(),
-                                            easing = LinearEasing,
-                                        ),
-                                    )
-                                }
-
-                                val releasedBeforeTimeout = withTimeoutOrNull(holdMillis) {
-                                    tryAwaitRelease()
-                                } != null
-
-                                vibrator.cancel()
-                                animationJob.cancel()
-
-                                if (releasedBeforeTimeout) {
-                                    revealProgress.animateTo(
-                                        targetValue = 0f,
-                                        animationSpec = tween(180),
-                                    )
-                                    interactionLocked = false
-                                } else {
-                                    revealProgress.snapTo(1f)
-                                    completeCurrentStep()
-                                    revealProgress.snapTo(0f)
-                                    interactionLocked = false
-                                }
-                            },
-                        )
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Surface(
-                    modifier = Modifier.size((58 * pulse).dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shadowElevation = 10.dp,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            if (step.holdMillis != null) "●" else "→",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(9.dp))
-                Text(
-                    when {
-                        stepIndex == introSteps.lastIndex -> "Tartsd nyomva"
-                        step.holdMillis != null -> "Tartsd nyomva"
-                        else -> "Érints ide"
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.SemiBold,
-                )
             }
         }
     }
