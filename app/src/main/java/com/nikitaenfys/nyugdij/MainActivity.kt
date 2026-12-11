@@ -12,6 +12,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -69,6 +70,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -202,7 +204,17 @@ private fun RetirementApp() {
 
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var settingsTurn by remember { mutableIntStateOf(0) }
     var launchGiftDismissed by remember { mutableStateOf(false) }
+
+    val settingsRotation by animateFloatAsState(
+        targetValue = settingsTurn * 120f,
+        animationSpec = spring(
+            dampingRatio = 0.72f,
+            stiffness = 520f,
+        ),
+        label = "settings-gear-rotation",
+    )
 
     val backgroundStyle = if (!settingsOpen && selectedTab == MainTab.TOURS) {
         MechanicalBackgroundStyle.TOURS
@@ -226,11 +238,17 @@ private fun RetirementApp() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 FilledTonalIconButton(
-                    onClick = { settingsOpen = !settingsOpen },
+                    onClick = {
+                        settingsTurn += 1
+                        settingsOpen = !settingsOpen
+                    },
                 ) {
                     Icon(
                         imageVector = if (settingsOpen) Icons.Rounded.Home else Icons.Rounded.Settings,
                         contentDescription = if (settingsOpen) "Vissza" else "Beállítások",
+                        modifier = Modifier.graphicsLayer {
+                            rotationZ = if (settingsOpen) 0f else settingsRotation
+                        },
                     )
                 }
             }
@@ -279,10 +297,33 @@ private fun RetirementApp() {
                                         modifier = Modifier.padding(vertical = 7.dp, horizontal = 2.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
+                                        val iconScale by animateFloatAsState(
+                                            targetValue = if (selected) 1.14f else 1f,
+                                            animationSpec = spring(
+                                                dampingRatio = 0.72f,
+                                                stiffness = 580f,
+                                            ),
+                                            label = "nav-icon-scale-${tab.name}",
+                                        )
+                                        val iconLift by animateFloatAsState(
+                                            targetValue = if (selected) -3f else 0f,
+                                            animationSpec = spring(
+                                                dampingRatio = 0.78f,
+                                                stiffness = 620f,
+                                            ),
+                                            label = "nav-icon-lift-${tab.name}",
+                                        )
+
                                         Icon(
                                             imageVector = tab.icon,
                                             contentDescription = tab.label,
-                                            modifier = Modifier.size(22.dp),
+                                            modifier = Modifier
+                                                .size(22.dp)
+                                                .graphicsLayer {
+                                                    scaleX = iconScale
+                                                    scaleY = iconScale
+                                                    translationY = iconLift
+                                                },
                                         )
                                         Spacer(Modifier.height(3.dp))
                                         Text(
