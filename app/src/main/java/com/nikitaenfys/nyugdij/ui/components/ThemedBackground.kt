@@ -35,6 +35,8 @@ fun ThemedBackground(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val bronze = MaterialTheme.colorScheme.primary
+    val petrol = MaterialTheme.colorScheme.secondary
+    val copper = MaterialTheme.colorScheme.tertiary
     val background = MaterialTheme.colorScheme.background
 
     Box(
@@ -77,6 +79,20 @@ fun ThemedBackground(
                 color = faint,
                 fine = fine,
             )
+
+            drawCircle(
+                color = petrol.copy(alpha = 0.08f),
+                radius = minOf(w, h) * 0.11f,
+                center = Offset(w * 0.12f, h * 0.18f),
+                style = Stroke(width = fine),
+            )
+            drawLine(
+                color = copper.copy(alpha = 0.10f),
+                start = Offset(w * 0.70f, h * 0.14f),
+                end = Offset(w * 0.91f, h * 0.19f),
+                strokeWidth = fine,
+                cap = StrokeCap.Round,
+            )
         }
 
         Icon(
@@ -99,7 +115,7 @@ fun ThemedBackground(
                     width = if (style == MechanicalBackgroundStyle.TOURS) 330.dp else 270.dp,
                     height = if (style == MechanicalBackgroundStyle.TOURS) 190.dp else 155.dp,
                 ),
-            tint = bronze.copy(alpha = if (style == MechanicalBackgroundStyle.TOURS) 0.14f else 0.08f),
+            tint = copper.copy(alpha = if (style == MechanicalBackgroundStyle.TOURS) 0.13f else 0.075f),
         )
 
         content()
