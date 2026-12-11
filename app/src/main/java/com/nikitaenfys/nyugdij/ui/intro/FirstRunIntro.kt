@@ -3,6 +3,7 @@ package com.nikitaenfys.nyugdij.ui.intro
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -36,19 +37,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 private data class IntroStep(
     val eyebrow: String,
@@ -95,6 +100,7 @@ fun FirstRunIntro(
     onFinished: () -> Unit,
 ) {
     var stepIndex by remember { mutableIntStateOf(0) }
+    var leaving by remember { mutableStateOf(false) }
     val step = introSteps[stepIndex]
     val infiniteTransition = rememberInfiniteTransition(label = "intro-pulse")
     val pulse by infiniteTransition.animateFloat(
@@ -107,19 +113,43 @@ fun FirstRunIntro(
         label = "intro-target-pulse",
     )
 
+    val introAlpha by animateFloatAsState(
+        targetValue = if (leaving) 0f else 1f,
+        animationSpec = tween(420),
+        label = "intro-exit-alpha",
+    )
+    val introScale by animateFloatAsState(
+        targetValue = if (leaving) 1.08f else 1f,
+        animationSpec = tween(420),
+        label = "intro-exit-scale",
+    )
+
+    LaunchedEffect(leaving) {
+        if (leaving) {
+            delay(430L)
+            onFinished()
+        }
+    }
+
+    val targetAlignment = when (stepIndex) {
+        0 -> Alignment.BottomCenter
+        1 -> Alignment.CenterEnd
+        2 -> Alignment.BottomStart
+        3 -> Alignment.CenterStart
+        else -> Alignment.BottomCenter
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .clickable {
-                if (stepIndex == introSteps.lastIndex) {
-                    onFinished()
-                } else {
-                    stepIndex += 1
-                }
-            }
             .statusBarsPadding()
             .navigationBarsPadding()
+            .graphicsLayer {
+                alpha = introAlpha
+                scaleX = introScale
+                scaleY = introScale
+            }
             .padding(horizontal = 26.dp, vertical = 22.dp),
     ) {
         IntroTechnicalBackdrop()
@@ -205,16 +235,23 @@ fun FirstRunIntro(
 
         Column(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 14.dp),
+                .align(targetAlignment)
+                .padding(14.dp)
+                .clickable(enabled = !leaving) {
+                    if (stepIndex == introSteps.lastIndex) {
+                        leaving = true
+                    } else {
+                        stepIndex += 1
+                    }
+                },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Surface(
-                modifier = Modifier.size((54 * pulse).dp),
+                modifier = Modifier.size((58 * pulse).dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                shadowElevation = 8.dp,
+                shadowElevation = 10.dp,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
@@ -224,12 +261,12 @@ fun FirstRunIntro(
                     )
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(9.dp))
             Text(
                 if (stepIndex == introSteps.lastIndex) {
-                    "Érints a nyitáshoz"
+                    "Nyisd ki"
                 } else {
-                    "Érints a folytatáshoz"
+                    "Érints ide"
                 },
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onBackground,
