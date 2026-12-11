@@ -4,27 +4,43 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
+    <!-- Precision gauge -->
     <path
-        android:fillColor="#E0A64E"
-        android:pathData="M54,15a27,27 0,1 0,0 54a27,27 0,1 0,0 -54" />
+        android:fillColor="#00000000"
+        android:strokeColor="#E6B96A"
+        android:strokeWidth="3"
+        android:pathData="M54,18a30,30 0,1 0,0 60a30,30 0,1 0,0 -60" />
 
     <path
-        android:fillColor="#090A0A"
-        android:pathData="M18,57 L36,39 L47,50 L59,34 L83,58 L75,58 L59,43 L48,59 L36,48 L27,57 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#4DC6B6"
+        android:strokeWidth="2"
+        android:pathData="M54,26a22,22 0,1 0,0 44a22,22 0,1 0,0 -44" />
+
+    <!-- Route needle / winding road -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF4E2"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M46,88 C45,76 61,73 60,62 C59,53 47,52 48,41" />
+
+    <!-- Compass pointer -->
+    <path
+        android:fillColor="#D8734F"
+        android:pathData="M54,29 L60,48 L54,44 L48,48 Z" />
+
+    <!-- Motorcycle wheels -->
+    <path
+        android:fillColor="#4DC6B6"
+        android:pathData="M64,71a6,6 0,1 0,0 12a6,6 0,1 0,0 -12 M82,71a6,6 0,1 0,0 12a6,6 0,1 0,0 -12" />
 
     <path
-        android:fillColor="#FFF4E2"
-        android:pathData="M49,92 C48,80 59,75 58,65 C57,57 48,55 47,48 L53,48 C55,55 64,58 64,66 C64,77 54,81 55,92 Z" />
+        android:fillColor="#071117"
+        android:pathData="M64,75a2.5,2.5 0,1 0,0 5a2.5,2.5 0,1 0,0 -5 M82,75a2.5,2.5 0,1 0,0 5a2.5,2.5 0,1 0,0 -5" />
 
+    <!-- Motorcycle frame -->
     <path
-        android:fillColor="#E0A64E"
-        android:pathData="M62,73a7,7 0,1 0,0 14a7,7 0,1 0,0 -14 M83,73a7,7 0,1 0,0 14a7,7 0,1 0,0 -14" />
-
-    <path
-        android:fillColor="#090A0A"
-        android:pathData="M62,77a3,3 0,1 0,0 6a3,3 0,1 0,0 -6 M83,77a3,3 0,1 0,0 6a3,3 0,1 0,0 -6" />
-
-    <path
-        android:fillColor="#E0A64E"
-        android:pathData="M61,77 L67,68 L78,68 L83,77 L78,77 L74,72 L68,72 L65,77 Z M69,67 L74,62 L80,63 L82,66 L75,66 L72,69 Z" />
+        android:fillColor="#E6B96A"
+        android:pathData="M63,75 L68,67 L78,67 L83,75 L79,75 L75,71 L69,71 L66,75 Z M70,66 L74,61 L80,62 L82,65 L75,65 L72,68 Z" />
 </vector>
