@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nikitaenfys.nyugdij.data.AppDatabase
 import com.nikitaenfys.nyugdij.data.AppPreferences
+import com.nikitaenfys.nyugdij.data.InitialContentSeeder
 import com.nikitaenfys.nyugdij.ui.bucket.BucketListScreen
 import com.nikitaenfys.nyugdij.ui.components.AnimatedNumber
 import com.nikitaenfys.nyugdij.ui.components.AnimatedTextNumber
@@ -98,6 +99,7 @@ import com.nikitaenfys.nyugdij.ui.photos.OfflinePhotoImage
 import com.nikitaenfys.nyugdij.ui.photos.OfflinePhotoLibrary
 import com.nikitaenfys.nyugdij.ui.photos.PhotosScreen
 import com.nikitaenfys.nyugdij.ui.photos.PhotoViewerDialog
+import com.nikitaenfys.nyugdij.ui.intro.FirstRunIntro
 import com.nikitaenfys.nyugdij.ui.theme.NyugdijTheme
 import com.nikitaenfys.nyugdij.ui.tours.ToursScreen
 import kotlinx.coroutines.delay
@@ -162,6 +164,37 @@ private fun RetirementApp() {
         .collectAsState(initial = 0)
 
     val scope = rememberCoroutineScope()
+    var introCompleted by remember { mutableStateOf<Boolean?>(null) }
+
+    LaunchedEffect(database, preferences) {
+        InitialContentSeeder.seedIfNeeded(
+            database = database,
+            preferences = preferences,
+        )
+        introCompleted = preferences.isIntroCompleted()
+    }
+
+    if (introCompleted == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+        )
+        return
+    }
+
+    if (introCompleted == false) {
+        FirstRunIntro(
+            onFinished = {
+                introCompleted = true
+                scope.launch {
+                    preferences.markIntroCompleted()
+                }
+            },
+        )
+        return
+    }
+
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
     var settingsOpen by remember { mutableStateOf(false) }
     var launchGiftDismissed by remember { mutableStateOf(false) }
