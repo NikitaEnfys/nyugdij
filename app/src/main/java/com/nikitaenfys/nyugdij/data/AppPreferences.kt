@@ -45,6 +45,12 @@ class AppPreferences(private val context: Context) {
         }.first()
     }
 
+    suspend fun isIntroCompleted(): Boolean {
+        return context.dataStore.data.map { preferences ->
+            preferences[INTRO_COMPLETED] ?: false
+        }.first()
+    }
+
     suspend fun markInitialContentSeeded() {
         context.dataStore.edit { preferences ->
             preferences[INITIAL_CONTENT_SEEDED] = true
