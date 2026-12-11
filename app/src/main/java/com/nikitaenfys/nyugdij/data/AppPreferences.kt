@@ -16,6 +16,7 @@ private val Context.dataStore by preferencesDataStore(name = "nyugdij_settings")
 class AppPreferences(private val context: Context) {
 
     private companion object {
+        val DEFAULT_RETIREMENT_DATE: LocalDate = LocalDate.of(2028, 9, 2)
         val RETIREMENT_DATE_EPOCH_DAY = longPreferencesKey("retirement_date_epoch_day")
         val DEFAULT_FUEL_CONSUMPTION = doublePreferencesKey("default_fuel_consumption")
         val DEFAULT_FUEL_PRICE = doublePreferencesKey("default_fuel_price")
@@ -24,7 +25,9 @@ class AppPreferences(private val context: Context) {
     }
 
     val retirementDate: Flow<LocalDate?> = context.dataStore.data.map { preferences ->
-        preferences[RETIREMENT_DATE_EPOCH_DAY]?.let(LocalDate::ofEpochDay)
+        preferences[RETIREMENT_DATE_EPOCH_DAY]
+            ?.let(LocalDate::ofEpochDay)
+            ?: DEFAULT_RETIREMENT_DATE
     }
 
     val defaultFuelConsumption: Flow<Double?> = context.dataStore.data.map { preferences ->
