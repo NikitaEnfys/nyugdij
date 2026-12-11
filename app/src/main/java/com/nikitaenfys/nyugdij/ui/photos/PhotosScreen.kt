@@ -24,8 +24,8 @@ import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -128,7 +128,7 @@ fun PhotosScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.SemiBold,
             )
-            Button(
+            FilledTonalButton(
                 onClick = {
                     shuffleSeed = (shuffleSeed + 7919) xor System.nanoTime().hashCode()
                 },
@@ -143,15 +143,15 @@ fun PhotosScreen() {
         }
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
+            columns = GridCells.Fixed(2),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 10.dp,
-                end = 10.dp,
-                bottom = 22.dp,
+                start = 14.dp,
+                end = 14.dp,
+                bottom = 24.dp,
             ),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(
                 items = shuffledPhotos,
@@ -163,8 +163,8 @@ fun PhotosScreen() {
                     contentDescription = "Családi fotó",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(122.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .height(174.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .clickable { selectedPath = assetPath },
                 )
             }
