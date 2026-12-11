@@ -48,12 +48,10 @@ fun ThemedBackground(
             val edge = 12.dp.toPx()
             val fine = 1.dp.toPx()
             val medium = 1.5.dp.toPx()
-            val accent = bronze.copy(alpha = 0.26f)
-            val faint = bronze.copy(alpha = 0.10f)
-            val strong = bronze.copy(alpha = 0.45f)
+            val accent = bronze.copy(alpha = 0.16f)
+            val faint = bronze.copy(alpha = 0.055f)
+            val strong = bronze.copy(alpha = 0.24f)
 
-            drawTechnicalFrame(edge, strong, medium)
-            drawBlueprintMarks(edge, accent, faint, fine)
             drawGauge(
                 center = Offset(w * 0.79f, h * 0.11f),
                 radius = minOf(w, h) * 0.068f,
@@ -62,27 +60,7 @@ fun ThemedBackground(
                 fine = fine,
                 medium = medium,
             )
-            drawGearCluster(
-                center = Offset(w * 0.02f, h * 0.84f),
-                color = faint,
-                fine = fine,
-            )
-            drawGearCluster(
-                center = Offset(w * 0.985f, h * 0.055f),
-                color = faint,
-                fine = fine,
-                scale = 0.82f,
-            )
-
-            if (style == MechanicalBackgroundStyle.GENERAL) {
-                drawPistonAssembly(
-                    center = Offset(w * 0.085f, h * 0.48f),
-                    color = accent,
-                    faint = faint,
-                    fine = fine,
-                    medium = medium,
-                )
-            } else {
+            if (style == MechanicalBackgroundStyle.TOURS) {
                 drawTouringMotifs(
                     accent = accent,
                     faint = faint,
@@ -93,9 +71,9 @@ fun ThemedBackground(
             }
 
             drawCalibrationStrip(
-                y = h * 0.93f,
-                startX = w * 0.15f,
-                endX = w * 0.47f,
+                y = h * 0.92f,
+                startX = w * 0.64f,
+                endX = w * 0.91f,
                 color = faint,
                 fine = fine,
             )
@@ -108,7 +86,7 @@ fun ThemedBackground(
                 .align(Alignment.TopStart)
                 .offset(x = (-22).dp, y = 8.dp)
                 .size(width = 178.dp, height = 270.dp),
-            tint = bronze.copy(alpha = 0.18f),
+            tint = bronze.copy(alpha = 0.095f),
         )
 
         Icon(
@@ -121,7 +99,7 @@ fun ThemedBackground(
                     width = if (style == MechanicalBackgroundStyle.TOURS) 330.dp else 270.dp,
                     height = if (style == MechanicalBackgroundStyle.TOURS) 190.dp else 155.dp,
                 ),
-            tint = bronze.copy(alpha = if (style == MechanicalBackgroundStyle.TOURS) 0.22f else 0.14f),
+            tint = bronze.copy(alpha = if (style == MechanicalBackgroundStyle.TOURS) 0.14f else 0.08f),
         )
 
         content()
