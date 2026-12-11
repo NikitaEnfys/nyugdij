@@ -69,6 +69,7 @@ fun AnimatedNumber(
         text = animated.toString(),
         modifier = modifier,
         style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onSurface,
         fontWeight = FontWeight.Bold,
     )
 }
@@ -89,6 +90,7 @@ fun AnimatedTextNumber(
         Text(
             text = value,
             modifier = modifier,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
         )
     }
@@ -219,10 +221,12 @@ fun ExpandableCard(
                     text = title,
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                     contentDescription = if (expanded) "Összecsukás" else "Lenyitás",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
