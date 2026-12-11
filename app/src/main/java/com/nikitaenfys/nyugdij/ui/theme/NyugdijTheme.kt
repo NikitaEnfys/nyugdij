@@ -11,12 +11,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val GraphiteBlack = Color(0xFF090A0A)
-val GraphiteSurface = Color(0xFF121313)
-val GraphitePanel = Color(0xFF191817)
-val Bronze = Color(0xFFE0A64E)
-val BronzeBright = Color(0xFFF5C36B)
-val BronzeMuted = Color(0xFFC28B3D)
+val GraphiteBlack = Color(0xFF0B0C0D)
+val GraphiteSurface = Color(0xFF141516)
+val GraphitePanel = Color(0xFF1D1D1C)
+val Bronze = Color(0xFFDFA04A)
+val BronzeBright = Color(0xFFFFC56E)
+val BronzeMuted = Color(0xFFB9833E)
 val WarmIvory = Color(0xFFFFF4E2)
 val WarmGrey = Color(0xFFE1D4C0)
 val HighContrastWhite = Color(0xFFFFFBF4)
@@ -40,8 +40,8 @@ private val AppColors = darkColorScheme(
     onSurface = HighContrastWhite,
     surfaceVariant = GraphitePanel,
     onSurfaceVariant = WarmGrey,
-    outline = Color(0xFFB99564),
-    outlineVariant = Color(0xFF6D5A41),
+    outline = Color(0xFF8F7350),
+    outlineVariant = Color(0xFF40372E),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
@@ -49,11 +49,11 @@ private val AppColors = darkColorScheme(
 )
 
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp),
 )
 
 private val BaseTypography = Typography()
@@ -73,8 +73,9 @@ private val AppTypography = Typography(
         fontSize = 25.sp,
     ),
     titleLarge = BaseTypography.titleLarge.copy(
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 22.sp,
+        letterSpacing = (-0.2).sp,
     ),
     titleMedium = BaseTypography.titleMedium.copy(
         fontWeight = FontWeight.SemiBold,
