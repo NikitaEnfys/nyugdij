@@ -38,7 +38,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-private val ModernPanelShape = RoundedCornerShape(22.dp)
+private val InstrumentPanelShape = RoundedCornerShape(24.dp)
 
 @Composable
 fun MechanicalPanel(
@@ -52,23 +52,29 @@ fun MechanicalPanel(
         Modifier
     }
 
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val surface = MaterialTheme.colorScheme.surface
+    val variant = MaterialTheme.colorScheme.surfaceVariant
+
     Box(
         modifier = modifier
             .animateContentSize()
             .then(clickableModifier)
             .background(
-                brush = Brush.verticalGradient(
+                brush = Brush.linearGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
+                        surface.copy(alpha = 0.99f),
+                        variant.copy(alpha = 0.94f),
+                        surface.copy(alpha = 0.98f),
                     ),
                 ),
-                shape = ModernPanelShape,
+                shape = InstrumentPanelShape,
             )
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
-                shape = ModernPanelShape,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.9f),
+                shape = InstrumentPanelShape,
             ),
     ) {
         CompositionLocalProvider(
@@ -80,16 +86,40 @@ fun MechanicalPanel(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 18.dp)
-                .size(width = 48.dp, height = 3.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp),
-                ),
-        )
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val r = 5.dp.toPx()
+            val inset = 11.dp.toPx()
+            val lineW = 1.dp.toPx()
+
+            drawCircle(
+                color = secondary.copy(alpha = 0.65f),
+                radius = r,
+                center = Offset(inset, inset),
+                style = Stroke(width = lineW),
+            )
+            drawCircle(
+                color = primary.copy(alpha = 0.75f),
+                radius = r,
+                center = Offset(size.width - inset, size.height - inset),
+                style = Stroke(width = lineW),
+            )
+
+            drawLine(
+                color = primary.copy(alpha = 0.75f),
+                start = Offset(20.dp.toPx(), 0f),
+                end = Offset(82.dp.toPx(), 0f),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+
+            drawLine(
+                color = secondary.copy(alpha = 0.5f),
+                start = Offset(size.width - 68.dp.toPx(), size.height),
+                end = Offset(size.width - 20.dp.toPx(), size.height),
+                strokeWidth = 1.5.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
     }
 }
 
@@ -104,16 +134,20 @@ fun MechanicalSectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 2.dp, vertical = 6.dp),
+            .padding(vertical = 8.dp, horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (icon != null) {
             Surface(
-                modifier = Modifier.size(42.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                contentColor = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.13f),
+                contentColor = MaterialTheme.colorScheme.secondary,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.32f),
+                ),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -150,27 +184,22 @@ fun MechanicalSectionHeader(
 fun BlueprintDivider(
     modifier: Modifier = Modifier,
 ) {
-    val line = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.66f)
-    val accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+    val faint = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+    val brass = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+    val verdigris = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
 
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(10.dp),
+            .height(12.dp),
     ) {
         val y = size.height / 2f
-        drawLine(
-            color = line,
-            start = Offset(0f, y),
-            end = Offset(size.width, y),
-            strokeWidth = 1.dp.toPx(),
-        )
-        drawLine(
-            color = accent,
-            start = Offset(0f, y),
-            end = Offset(size.width * 0.18f, y),
-            strokeWidth = 2.dp.toPx(),
-            cap = StrokeCap.Round,
+        drawLine(faint, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+        drawLine(brass, Offset(0f, y), Offset(size.width * 0.12f, y), 2.dp.toPx(), StrokeCap.Round)
+        drawCircle(
+            color = verdigris,
+            radius = 2.5.dp.toPx(),
+            center = Offset(size.width * 0.16f, y),
         )
     }
 }
@@ -185,7 +214,7 @@ fun CompactListToolbar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 2.dp, vertical = 4.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -215,13 +244,17 @@ fun MechanicalBadge(
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
         contentColor = MaterialTheme.colorScheme.primary,
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(8.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+        ),
     ) {
         Text(
             text = text.uppercase(),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
         )
@@ -243,9 +276,9 @@ fun SpecMetric(
         if (icon != null) {
             Surface(
                 modifier = Modifier.size(32.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                contentColor = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                contentColor = MaterialTheme.colorScheme.secondary,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -278,6 +311,8 @@ fun RouteStrip(
     destination: String,
     modifier: Modifier = Modifier,
 ) {
+    val routeLineColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.58f)
+
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -291,8 +326,6 @@ fun RouteStrip(
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
-
-        val routeLineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
 
         Box(
             modifier = Modifier
@@ -325,7 +358,7 @@ fun RouteStrip(
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.primary,
             )
         }
     }
@@ -333,16 +366,16 @@ fun RouteStrip(
 
 @Composable
 private fun RouteNode(active: Boolean) {
-    val routeColor = MaterialTheme.colorScheme.primary
+    val color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
     Canvas(modifier = Modifier.size(12.dp)) {
         drawCircle(
-            color = routeColor.copy(alpha = if (active) 1f else 0.62f),
+            color = color,
             radius = size.minDimension / 2f,
             style = Stroke(width = 1.5.dp.toPx()),
         )
         if (active) {
             drawCircle(
-                color = routeColor,
+                color = color,
                 radius = size.minDimension / 4f,
             )
         }
