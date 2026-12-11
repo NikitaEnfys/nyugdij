@@ -7,7 +7,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -640,6 +644,16 @@ private fun LaunchGiftOverlay(
 ) {
     var falling by remember { mutableStateOf(false) }
     val currentOnDismissed by rememberUpdatedState(onDismissed)
+    val giftPulseTransition = rememberInfiniteTransition(label = "gift-pulse")
+    val giftPulse by giftPulseTransition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 720),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "gift-pulse-scale",
+    )
 
     val fallOffset by animateFloatAsState(
         targetValue = if (falling) 1000f else 0f,
@@ -686,6 +700,8 @@ private fun LaunchGiftOverlay(
                         translationY = fallOffset
                         rotationZ = rotation
                         alpha = giftAlpha
+                        scaleX = giftPulse
+                        scaleY = giftPulse
                     },
             )
         }
