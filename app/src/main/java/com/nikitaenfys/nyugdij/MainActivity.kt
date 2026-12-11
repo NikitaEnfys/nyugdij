@@ -405,30 +405,27 @@ private fun HomeScreen(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 DashboardStatCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Rounded.TwoWheeler,
                     value = tourCount,
-                    label = "tervezett túra",
+                    label = "Túrák",
                 )
                 DashboardStatCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Rounded.Construction,
                     value = activeProjectCount,
-                    label = "aktív projekt",
+                    label = "Projektek",
+                )
+                DashboardStatCard(
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Rounded.Checklist,
+                    value = completedBucketCount,
+                    label = "Teljesítve",
                 )
             }
-        }
-
-        item {
-            DashboardStatCard(
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Rounded.Checklist,
-                value = completedBucketCount,
-                label = "bakancslistás álom teljesítve",
-            )
         }
     }
 }
@@ -510,22 +507,28 @@ private fun RetirementCountdownCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                "MÁR CSAK",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                letterSpacing = 1.4.sp,
+                if (secondsLeft == 0L) "Eljött a nap! 🎉" else "Már csak",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
 
-            AnimatedNumber(target = days)
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                AnimatedNumber(target = days)
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    "nap",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 5.dp),
+                )
+            }
 
-            Text(
-                if (secondsLeft == 0L) "Eljött a nap! 🎉" else "nap a nyugdíjig",
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -798,25 +801,39 @@ private fun DashboardStatCard(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Surface(
+                modifier = Modifier.size(36.dp),
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                contentColor = MaterialTheme.colorScheme.primary,
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.padding(9.dp),
-                    tint = MaterialTheme.colorScheme.secondary,
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
-            Spacer(Modifier.height(14.dp))
-            AnimatedNumber(target = value)
+            Spacer(Modifier.height(9.dp))
+            Text(
+                text = value.toString(),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(1.dp))
             Text(
                 label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
             )
         }
     }
