@@ -11,28 +11,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val GraphiteBlack = Color(0xFF0D0F10)
-val GraphiteSurface = Color(0xFF15191A)
-val GraphitePanel = Color(0xFF1D2324)
-val Bronze = Color(0xFFC9924A)
-val BronzeBright = Color(0xFFE7B96A)
-val BronzeMuted = Color(0xFFA8783D)
-val WarmIvory = Color(0xFFF4E8D5)
-val WarmGrey = Color(0xFFD5CEC2)
-val HighContrastWhite = Color(0xFFF8F5EF)
+val GraphiteBlack = Color(0xFF0A1114)
+val GraphiteSurface = Color(0xFF111C20)
+val GraphitePanel = Color(0xFF17272B)
+val Bronze = Color(0xFFE0A04B)
+val BronzeBright = Color(0xFFFFC45C)
+val BronzeMuted = Color(0xFFB77C32)
+val WarmIvory = Color(0xFFFFF0D8)
+val WarmGrey = Color(0xFFD7D8D2)
+val HighContrastWhite = Color(0xFFFFFBF2)
 
 private val AppColors = darkColorScheme(
     primary = BronzeBright,
     onPrimary = Color(0xFF1A1106),
-    primaryContainer = Color(0xFF3A2C1C),
+    primaryContainer = Color(0xFF3A2812),
     onPrimaryContainer = HighContrastWhite,
-    secondary = Color(0xFF6FA6A1),
-    onSecondary = Color(0xFF071413),
-    secondaryContainer = Color(0xFF173130),
+    secondary = Color(0xFF3BC7B1),
+    onSecondary = Color(0xFF041816),
+    secondaryContainer = Color(0xFF123A37),
     onSecondaryContainer = HighContrastWhite,
-    tertiary = Color(0xFFC97B5B),
-    onTertiary = Color(0xFF1B0D09),
-    tertiaryContainer = Color(0xFF3B2119),
+    tertiary = Color(0xFFF07B57),
+    onTertiary = Color(0xFF220A05),
+    tertiaryContainer = Color(0xFF4A2118),
     onTertiaryContainer = HighContrastWhite,
     background = GraphiteBlack,
     onBackground = HighContrastWhite,
@@ -40,8 +40,8 @@ private val AppColors = darkColorScheme(
     onSurface = HighContrastWhite,
     surfaceVariant = GraphitePanel,
     onSurfaceVariant = WarmGrey,
-    outline = Color(0xFF89755A),
-    outlineVariant = Color(0xFF3B4342),
+    outline = Color(0xFF9B7B4E),
+    outlineVariant = Color(0xFF365157),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
