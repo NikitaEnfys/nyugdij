@@ -38,6 +38,7 @@ fun ThemedBackground(
     val copper = MaterialTheme.colorScheme.tertiary
     val background = MaterialTheme.colorScheme.background
     val surface = MaterialTheme.colorScheme.surface
+    val outlineVariant = MaterialTheme.colorScheme.outlineVariant
 
     Box(
         modifier = modifier
@@ -144,7 +145,7 @@ fun ThemedBackground(
             // Instrument baseline
             val baseY = h * 0.91f
             drawLine(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                color = outlineVariant.copy(alpha = 0.25f),
                 start = Offset(w * 0.18f, baseY),
                 end = Offset(w * 0.82f, baseY),
                 strokeWidth = fine,
