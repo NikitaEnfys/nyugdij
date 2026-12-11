@@ -80,35 +80,35 @@ private data class IntroStep(
 
 private val introSteps = listOf(
     IntroStep(
-        eyebrow = "EGY ÚJ FEJEZET",
-        title = "A tervek most kezdődnek.",
-        body = "Egy helyen lesznek az emlékek, a túrák, a projektek és a nyugdíjig hátralévő idő.",
-        icon = Icons.Rounded.Timer,
+        eyebrow = "ENNYI ÉV EGYÜTT",
+        title = "Egy család. Rengeteg történet.",
+        body = "Évek teltek el, közben gyűltek a közös pillanatok, a nevetések és azok az emlékek, amikből tényleg egy élet áll össze.",
+        icon = Icons.Rounded.PhotoLibrary,
     ),
     IntroStep(
-        eyebrow = "EMLÉKEK",
-        title = "Minden nap egy másik kép.",
-        body = "A családi fotók már az alkalmazásban vannak. Internet sem kell hozzájuk.",
-        icon = Icons.Rounded.PhotoLibrary,
+        eyebrow = "MEGANNYI MOTOROZÁS",
+        title = "Utak, amik nem csak kilométerek voltak.",
+        body = "Kanyarok, túrák, váratlan kitérők és hosszú napok két keréken. Megannyi kaland, ami végül történetté vált.",
+        icon = Icons.Rounded.TwoWheeler,
         holdMillis = 1_150L,
     ),
     IntroStep(
-        eyebrow = "PROJEKTEK",
-        title = "Az MZ már vár.",
-        body = "Az MZ ETZ 250 felújítása induló projektként bent van, és minden részlete szerkeszthető.",
-        icon = Icons.Rounded.Construction,
+        eyebrow = "MOST MÁR TÉNYLEG SZÁMOLJUK",
+        title = "2028. szeptember 2.",
+        body = "Most először tényleg vissza tudunk számolni. Napról napra közelebb ahhoz az időhöz, amikor több hely marad arra, ami igazán számít.",
+        icon = Icons.Rounded.Timer,
     ),
     IntroStep(
-        eyebrow = "TÚRÁK",
-        title = "Sándorfalvától Sopronig.",
-        body = "Az első motoros túraterv is készen áll. Megállókkal, programokkal és útvonallal bővíthető.",
-        icon = Icons.Rounded.TwoWheeler,
+        eyebrow = "AMI MÉG ELŐTTED ÁLL",
+        title = "Projektekből sem lesz hiány.",
+        body = "Ott az MZ ETZ 250 felújítása, és jöhet mellé minden új ötlet, beszerzés, műhelymunka és terv, amit végre lesz idő rendesen végigvinni.",
+        icon = Icons.Rounded.Construction,
         holdMillis = 1_350L,
     ),
     IntroStep(
-        eyebrow = "INDULHATUNK",
-        title = "Ez már a te alkalmazásod.",
-        body = "Tartsd nyomva még egyszer, és kinyílik a kezdőlap.",
+        eyebrow = "A KÖVETKEZŐ KALANDOK",
+        title = "Van mit megtervezni.",
+        body = "Sándorfalvától Sopronig, aztán bármerre tovább. Túrák, megállók, programok és új közös történetek — most már egy helyen.",
         icon = Icons.Rounded.Checklist,
         holdMillis = 1_500L,
     ),
@@ -138,6 +138,16 @@ fun FirstRunIntro(
             repeatMode = RepeatMode.Reverse,
         ),
         label = "intro-target-pulse",
+    )
+
+    val iconMotion by infiniteTransition.animateFloat(
+        initialValue = -1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "intro-icon-motion",
     )
 
     val introAlpha by animateFloatAsState(
@@ -250,7 +260,26 @@ fun FirstRunIntro(
                                 Icon(
                                     imageVector = current.icon,
                                     contentDescription = null,
-                                    modifier = Modifier.size(58.dp),
+                                    modifier = Modifier
+                                        .size(58.dp)
+                                        .graphicsLayer {
+                                            when (current.icon) {
+                                                Icons.Rounded.TwoWheeler -> {
+                                                    translationX = iconMotion * 5f
+                                                    rotationZ = iconMotion * 1.8f
+                                                }
+                                                Icons.Rounded.Construction -> {
+                                                    rotationZ = iconMotion * 4f
+                                                }
+                                                Icons.Rounded.Timer -> {
+                                                    scaleX = 1f + (iconMotion + 1f) * 0.015f
+                                                    scaleY = 1f + (iconMotion + 1f) * 0.015f
+                                                }
+                                                else -> {
+                                                    translationY = iconMotion * 3f
+                                                }
+                                            }
+                                        },
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
