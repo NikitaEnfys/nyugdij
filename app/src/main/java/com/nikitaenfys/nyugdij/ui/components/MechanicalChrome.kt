@@ -286,6 +286,8 @@ fun RouteStrip(
             )
         }
 
+        val routeLineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+
         Box(
             modifier = Modifier
                 .padding(start = 5.dp)
@@ -293,7 +295,7 @@ fun RouteStrip(
         ) {
             Canvas(modifier = Modifier.size(12.dp, 18.dp)) {
                 drawLine(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                    color = routeLineColor,
                     start = Offset(size.width / 2f, 0f),
                     end = Offset(size.width / 2f, size.height),
                     strokeWidth = 1.5.dp.toPx(),
