@@ -301,7 +301,7 @@ fun FirstRunIntro(
                                 revealProgress.snapTo(0f)
                                 vibrator.startIntroBuzz()
 
-                                val animationJob = launch {
+                                val animationJob = scope.launch {
                                     revealProgress.animateTo(
                                         targetValue = 1f,
                                         animationSpec = tween(
