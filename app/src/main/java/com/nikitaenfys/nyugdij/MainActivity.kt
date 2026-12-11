@@ -233,23 +233,34 @@ private fun RetirementApp() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilledTonalIconButton(
-                    onClick = {
-                        settingsTurn += 1
-                        settingsOpen = !settingsOpen
-                    },
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.9f),
+                    ),
+                    shadowElevation = 6.dp,
                 ) {
-                    Icon(
-                        imageVector = if (settingsOpen) Icons.Rounded.Home else Icons.Rounded.Settings,
-                        contentDescription = if (settingsOpen) "Vissza" else "Beállítások",
-                        modifier = Modifier.graphicsLayer {
-                            rotationZ = if (settingsOpen) 0f else settingsRotation
+                    FilledTonalIconButton(
+                        onClick = {
+                            settingsTurn += 1
+                            settingsOpen = !settingsOpen
                         },
-                    )
+                    ) {
+                        Icon(
+                            imageVector = if (settingsOpen) Icons.Rounded.Home else Icons.Rounded.Settings,
+                            contentDescription = if (settingsOpen) "Vissza" else "Beállítások",
+                            modifier = Modifier.graphicsLayer {
+                                rotationZ = if (settingsOpen) 0f else settingsRotation
+                            },
+                        )
+                    }
                 }
             }
         },
@@ -259,31 +270,52 @@ private fun RetirementApp() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(26.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
                         contentColor = MaterialTheme.colorScheme.onSurface,
-                        shadowElevation = 12.dp,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.92f),
+                        ),
+                        shadowElevation = 14.dp,
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                                .padding(horizontal = 7.dp, vertical = 7.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             MainTab.entries.forEach { tab ->
                                 val selected = selectedTab == tab
 
+                                val iconScale by animateFloatAsState(
+                                    targetValue = if (selected) 1.12f else 1f,
+                                    animationSpec = spring(
+                                        dampingRatio = 0.74f,
+                                        stiffness = 590f,
+                                    ),
+                                    label = "nav-icon-scale-${tab.name}",
+                                )
+                                val iconLift by animateFloatAsState(
+                                    targetValue = if (selected) -2.5f else 0f,
+                                    animationSpec = spring(
+                                        dampingRatio = 0.8f,
+                                        stiffness = 620f,
+                                    ),
+                                    label = "nav-icon-lift-${tab.name}",
+                                )
+
                                 Surface(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clickable { selectedTab = tab },
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = RoundedCornerShape(15.dp),
                                     color = if (selected) {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.13f)
                                     } else {
                                         androidx.compose.ui.graphics.Color.Transparent
                                     },
@@ -292,28 +324,30 @@ private fun RetirementApp() {
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     },
+                                    border = if (selected) {
+                                        BorderStroke(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.26f),
+                                        )
+                                    } else {
+                                        null
+                                    },
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(vertical = 7.dp, horizontal = 2.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                        val iconScale by animateFloatAsState(
-                                            targetValue = if (selected) 1.14f else 1f,
-                                            animationSpec = spring(
-                                                dampingRatio = 0.72f,
-                                                stiffness = 580f,
-                                            ),
-                                            label = "nav-icon-scale-${tab.name}",
+                                        Box(
+                                            modifier = Modifier
+                                                .height(3.dp)
+                                                .fillMaxWidth(0.42f)
+                                                .background(
+                                                    if (selected) MaterialTheme.colorScheme.primary
+                                                    else androidx.compose.ui.graphics.Color.Transparent,
+                                                    RoundedCornerShape(99.dp),
+                                                ),
                                         )
-                                        val iconLift by animateFloatAsState(
-                                            targetValue = if (selected) -3f else 0f,
-                                            animationSpec = spring(
-                                                dampingRatio = 0.78f,
-                                                stiffness = 620f,
-                                            ),
-                                            label = "nav-icon-lift-${tab.name}",
-                                        )
-
+                                        Spacer(Modifier.height(5.dp))
                                         Icon(
                                             imageVector = tab.icon,
                                             contentDescription = tab.label,
